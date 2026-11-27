@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Styligenie Hub — Boutique POS & ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #faf7f2; color: #1c1917; }
+        .brand-serif { font-family: 'Playfair Display', serif; }
+        .gold-btn { background: linear-gradient(135deg, #b08d57 0%, #8c6b39 100%); }
+        .gold-btn:hover { background: linear-gradient(135deg, #9c7a46 0%, #785a2e 100%); }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-receipt, #printable-receipt * { visibility: visible; }
+            #printable-receipt { position: fixed; left: 0; top: 0; width: 100%; background: #fff; padding: 24px; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+    <!-- ========================================================= -->
+    <!-- STANDALONE CUSTOMER DIGITAL INVOICE VIEW (?bill=...)      -->
+    <!-- ========================================================= -->
+    <div id="public-bill-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-[#f5f0e8]">
+        <div class="bg-white border border-stone-200 rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div id="public-bill-content" class="space-y-3 text-xs"></div>
+            <button onclick="window.print()" class="w-full bg-stone-900 hover:bg-stone-800 text-white py-3 rounded-xl text-xs font-semibold">
+                <i class="fa-solid fa-print mr-1.5"></i> Print / Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LOGIN SCREEN                                              -->
+    <!-- ========================================================= -->
+    <div id="auth-screen" class="fixed inset-0 bg-[#faf7f2] flex items-center justify-center z-50 p-4">
+        <div class="bg-white border border-stone-200 p-8 rounded-3xl max-w-md w-full shadow-xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 gold-btn rounded-2xl mx-auto flex items-center justify-center text-white text-2xl shadow-md">
+                    <i class="fa-solid fa-shirt"></i>
+                </div>
+                <h1 id="auth-brand-name" class="brand-serif text-2xl font-bold text-stone-900">Styligenie Hub</h1>
+                <p id="auth-brand-tag" class="text-xs text-stone-500">Luxury Boutique POS, Expenses & WhatsApp CRM</p>
+            </div>
+
+            <div class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block text-stone-600 font-semibold mb-1">User ID</label>
+                    <input id="login-uid" type="text" value="owner" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#b08d57]">
+                </div>
+                <div>
+                    <label class="block text-stone-600 font-semibold mb-1">Password</label>
+                    <input id="login-pwd" type="password" value="admin123" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#b08d57]">
+                </div>
+                <button onclick="handleLogin()" class="w-full gold-btn text-white font-semibold py-3.5 rounded-xl shadow-md text-sm transition">
+                    Sign In to Dashboard
+                </button>
+            </div>
+
+            <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-[11px] text-stone-600 space-y-1">
+                <p class="font-bold text-stone-800">Staff Credentials:</p>
+                <p>• <span class="font-mono font-bold text-[#8c6b39]">owner</span> / <span class="font-mono">admin123</span> (Full Access)</p>
+                <p>• <span class="font-mono font-bold text-stone-800">cashier</span> / <span class="font-mono">pos123</span> (POS & WhatsApp CRM)</p>
+                <p>• <span class="font-mono font-bold text-stone-800">manager</span> / <span class="font-mono">inv123</span> (Inventory & Inward)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN ERP SHELL (LOOK 1: LUXURY BOUTIQUE)                  -->
+    <!-- ========================================================= -->
+    <div id="app-shell" class="flex h-screen overflow-hidden hidden">
+        <!-- Sidebar -->
+        <aside class="w-68 bg-white border-r border-stone-200 flex flex-col justify-between shrink-0">
+            <div>
+                <div class="p-6 border-b border-stone-100 flex items-center gap-3">
+                    <div class="w-10 h-10 gold-btn rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+                        <i class="fa-solid fa-shirt text-sm"></i>
+                    </div>
+                    <div>
+                        <h2 id="side-brand-name" class="brand-serif text-lg font-bold text-stone-900 leading-tight">Styligenie Hub</h2>
+                        <p id="side-brand-ig" class="text-[11px] text-[#b08d57] font-semibold">@styligeniehub</p>
+                    </div>
+                </div>
+
+                <nav class="p-4 space-y-1.5 text-xs">
+                    <p class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-widest text-stone-400">Storefront</p>
+                    <button onclick="switchTab('pos')" data-roles="Owner,Cashier" id="nav-pos" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl gold-btn text-white font-semibold shadow-sm transition">
+                        <i class="fa-solid fa-cash-register w-4"></i> POS & Live Billing
+                    </button>
+                    <button onclick="switchTab('expenses')" data-roles="Owner" id="nav-expenses" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-stone-600 hover:bg-stone-100 transition">
+                        <i class="fa-solid fa-wallet w-4"></i> Day-to-Day Expenses
+                    </button>
+                    <button onclick="switchTab('crm')" data-roles="Owner,Cashier" id="nav-crm" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-stone-600 hover:bg-stone-100 transition">
+                        <i class="fa-brands fa-whatsapp w-4"></i> WhatsApp Campaigns
+                    </button>
+
+                    <p class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-stone-400">Operations</p>
+                    <button onclick="switchTab('inventory')" data-roles="Owner,InventoryManager" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-stone-600 hover:bg-stone-100 transition">
+                        <i class="fa-solid fa-boxes-stacked w-4"></i> Inventory Master
+                    </button>
+                    <button onclick="switchTab('inward')" data-roles="Owner,InventoryManager" id="nav-inward" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-stone-600 hover:bg-stone-100 transition">
+                        <i class="fa-solid fa-truck-ramp-box w-4"></i> Inward & GRN
+                    </button>
+                    <button onclick="switchTab('analytics')" data-roles="Owner" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-stone-600 hover:bg-stone-100 transition">
+                        <i class="fa-solid fa-chart-pie w-4"></i> Executive Analytics
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-stone-100 bg-stone-50 flex items-center justify-between text-xs">
+                <div>
+                    <p class="text-[10px] text-stone-400">Logged in as</p>
+                    <p id="active-user-label" class="font-bold text-stone-800">Owner</p>
+                </div>
+                <button onclick="location.reload()" class="bg-white border border-stone-200 hover:text-rose-600 text-stone-500 px-3 py-1.5 rounded-xl transition" title="Logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col h-screen overflow-y-auto">
+            <header class="bg-white/90 backdrop-blur border-b border-stone-200 px-8 py-4 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-20">
+                <div>
+                    <h1 id="page-title" class="brand-serif text-xl font-bold text-stone-900">POS & Live Billing</h1>
+                    <p id="page-subtitle" class="text-xs text-stone-500">MRP vs. SP savings breakdown & instant WhatsApp invoicing</p>
+                </div>
+                <div class="flex items-center gap-2.5 text-xs">
+                    <button onclick="syncFromGoogleSheet()" id="btn-sync-now" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl font-semibold transition">
+                        <i class="fa-solid fa-rotate mr-1"></i> Sync Live Sheet
+                    </button>
+                    <button onclick="openSheetModal()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 px-3.5 py-2 rounded-xl font-semibold transition">
+                        <i class="fa-solid fa-gear mr-1"></i> Sheet Sync Setup
+                    </button>
+                </div>
+            </header>
+
+            <div class="p-6 lg:p-8 flex-1 max-w-[1440px] w-full mx-auto space-y-6">
+
+                <!-- TAB 1: POS & LIVE BILLING -->
+                <section id="tab-pos" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    <div class="xl:col-span-7 space-y-4">
+                        <div class="bg-white border border-stone-200 p-3 rounded-2xl flex flex-wrap gap-2.5 shadow-sm">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-stone-400 text-xs"></i>
+                                <input id="pos-search" oninput="renderPOS()" type="text" placeholder="Search by Display Name, Brand, Size, Colour..." class="w-full bg-stone-50 border border-stone-200 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#b08d57]">
+                            </div>
+                            <select id="pos-cat-filter" onchange="renderPOS()" class="bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-700">
+                                <option value="ALL">All Categories</option>
+                            </select>
+                        </div>
+                        <div id="pos-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 max-h-[calc(100vh-235px)] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Checkout Panel -->
+                    <div class="xl:col-span-5 bg-white border border-stone-200 rounded-3xl p-5 flex flex-col h-[calc(100vh-150px)] shadow-sm">
+                        <div class="flex justify-between items-center pb-3 border-b border-stone-100">
+                            <h3 class="font-bold text-sm text-stone-900"><i class="fa-solid fa-receipt text-[#b08d57] mr-2"></i>Customer Invoice</h3>
+                            <button onclick="clearCart()" class="text-[11px] text-rose-600 hover:underline font-medium">Clear</button>
+                        </div>
+
+                        <div class="py-3 border-b border-stone-100 space-y-2 text-xs">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <input id="bill-phone" type="text" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,''); lookupCustomer();" placeholder="10-Digit WhatsApp *" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#b08d57]">
+                                    <p id="bill-phone-hint" class="text-[10px] text-stone-400 mt-1">Required for WA invoice</p>
+                                </div>
+                                <input id="bill-name" type="text" placeholder="Customer Name" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 h-[34px] focus:outline-none focus:border-[#b08d57]">
+                            </div>
+                            <input id="bill-note" type="text" placeholder="Fit / Style Note (Saved to Customer Tracker)" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#b08d57]">
+                        </div>
+
+                        <div id="cart-list" class="flex-1 overflow-y-auto py-3 space-y-2.5 divide-y divide-stone-100 text-xs"></div>
+
+                        <div id="live-savings-pill" class="hidden mb-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+                            <span class="text-emerald-800 font-semibold"><i class="fa-solid fa-tag mr-1.5"></i>Total Customer Saving</span>
+                            <span id="live-savings-val" class="font-extrabold text-emerald-700 text-sm">₹0</span>
+                        </div>
+
+                        <div class="pt-3 border-t border-stone-100 space-y-2 text-xs">
+                            <div class="flex justify-between text-stone-500">
+                                <span>Total MRP</span>
+                                <span id="cart-mrp-total" class="line-through">₹0.00</span>
+                            </div>
+                            <div class="flex justify-between text-emerald-700 font-medium">
+                                <span>MRP vs. SP Saving</span>
+                                <span id="cart-mrp-saving">- ₹0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>Extra Bill Discount (₹)</span>
+                                <input id="bill-extra-disc" type="number" min="0" oninput="renderCart()" placeholder="0" class="w-24 bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1 text-right">
+                            </div>
+                            <div class="flex justify-between items-center text-stone-700">
+                                <span>Payment Mode</span>
+                                <select id="bill-pay-mode" class="bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1">
+                                    <option>UPI / QR</option><option>Cash</option><option>Card</option>
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-2 text-[11px] text-stone-600 pt-1 cursor-pointer">
+                                <input type="checkbox" id="auto-open-wa" checked class="accent-[#b08d57] w-3.5 h-3.5">
+                                Auto-open Customer WhatsApp immediately on Generate Invoice
+                            </label>
+                            <div class="flex justify-between items-center text-base font-extrabold text-stone-900 border-t border-stone-100 pt-2">
+                                <span>Net Payable</span>
+                                <span id="cart-net-total" class="text-[#8c6b39]">₹0.00</span>
+                            </div>
+                            <button onclick="completeSale()" class="w-full gold-btn text-white font-semibold py-3 rounded-xl shadow-md text-xs">
+                                <i class="fa-brands fa-whatsapp mr-1.5 text-sm"></i> Generate Invoice & Send to WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: DAY-TO-DAY EXPENSES -->
+                <section id="tab-expenses" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white border border-stone-200 p-5 rounded-2xl border-l-4 border-l-rose-500 shadow-sm">
+                            <p class="text-[11px] uppercase text-stone-500 font-semibold">Today's Expenses</p>
+                            <h3 id="exp-kpi-today" class="text-2xl font-extrabold text-stone-900 mt-1">₹0</h3>
+                        </div>
+                        <div class="bg-white border border-stone-200 p-5 rounded-2xl border-l-4 border-l-amber-500 shadow-sm">
+                            <p class="text-[11px] uppercase text-stone-500 font-semibold">Total Spend</p>
+                            <h3 id="exp-kpi-total" class="text-2xl font-extrabold text-amber-700 mt-1">₹0</h3>
+                        </div>
+                        <div class="bg-white border border-stone-200 p-5 rounded-2xl border-l-4 border-l-emerald-600 shadow-sm">
+                            <p class="text-[11px] uppercase text-stone-500 font-semibold">Total Sales</p>
+                            <h3 id="exp-kpi-rev" class="text-2xl font-extrabold text-emerald-700 mt-1">₹0</h3>
+                        </div>
+                        <div class="bg-white border border-stone-200 p-5 rounded-2xl border-l-4 border-l-[#b08d57] shadow-sm">
+                            <p class="text-[11px] uppercase text-stone-500 font-semibold">Net Cash Flow</p>
+                            <h3 id="exp-kpi-net" class="text-2xl font-extrabold text-stone-900 mt-1">₹0</h3>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-4 bg-white border border-stone-200 p-6 rounded-3xl space-y-3.5 text-xs shadow-sm">
+                            <h3 class="font-bold text-sm text-stone-900">Log Daily Expense</h3>
+                            <input id="exp-date" type="date" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                            <select id="exp-cat" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                                <option>Store Rent & Maintenance</option>
+                                <option>Electricity & WiFi</option>
+                                <option>Staff Salary / Incentives</option>
+                                <option>Packaging, Carry Bags & Tags</option>
+                                <option>Local Delivery / Rider Payout</option>
+                                <option>Instagram / Meta Ads</option>
+                                <option>Tea, Snacks & Store Misc</option>
+                            </select>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input id="exp-amount" type="number" min="1" placeholder="Amount ₹ *" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                                <select id="exp-mode" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5">
+                                    <option>UPI</option><option>Cash</option><option>Bank Transfer</option>
+                                </select>
+                            </div>
+                            <input id="exp-desc" type="text" placeholder="Description / Paid To" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                            <button onclick="addExpense()" class="w-full gold-btn text-white font-semibold py-3 rounded-xl shadow-sm">Save Expense</button>
+                        </div>
+
+                        <div class="lg:col-span-8 bg-white border border-stone-200 rounded-3xl overflow-hidden shadow-sm">
+                            <div class="p-5 border-b border-stone-100 flex justify-between items-center">
+                                <h3 class="font-bold text-sm text-stone-900">Expense Ledger (<span class="font-mono text-[#8c6b39]">Daily Expenses</span>)</h3>
+                                <select id="exp-filter-cat" onchange="renderExpenses()" class="bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 text-xs">
+                                    <option value="ALL">All Categories</option>
+                                    <option>Store Rent & Maintenance</option><option>Electricity & WiFi</option><option>Staff Salary / Incentives</option>
+                                    <option>Packaging, Carry Bags & Tags</option><option>Local Delivery / Rider Payout</option><option>Instagram / Meta Ads</option><option>Tea, Snacks & Store Misc</option>
+                                </select>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-stone-50 text-stone-500 uppercase text-[10px]">
+                                        <tr><th class="p-4">Date</th><th class="p-4">Category</th><th class="p-4">Description</th><th class="p-4">Mode</th><th class="p-4 text-right">Amount</th></tr>
+                                    </thead>
+                                    <tbody id="expenses-tbody" class="divide-y divide-stone-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: WHATSAPP CAMPAIGNS -->
+                <section id="tab-crm" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 bg-white border border-stone-200 p-5 rounded-3xl space-y-4 text-xs shadow-sm">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-stone-900">Filter Target Group</h3>
+                            <span id="selected-audience-badge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full font-bold">0 Selected</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="crm-segment-filter" onchange="renderCampaignAudience()" class="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
+                                <option value="ALL">All Customers</option>
+                                <option value="VIP">VIP Spenders (₹3,000+)</option>
+                                <option value="REPEAT">Repeat Buyers (2+ Visits)</option>
+                                <option value="NEW">First-Time Buyers</option>
+                            </select>
+                            <select id="crm-cat-filter" onchange="renderCampaignAudience()" class="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
+                                <option value="ALL">Any Category</option>
+                                <option value="Shirts">Shirts</option>
+                                <option value="T Shirt">T Shirt</option>
+                                <option value="Foot Wear">Foot Wear</option>
+                            </select>
+                        </div>
+                        <div id="crm-audience-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white border border-stone-200 p-6 rounded-3xl space-y-4 text-xs shadow-sm">
+                        <h3 class="font-bold text-sm text-stone-900"><i class="fa-brands fa-whatsapp text-emerald-600 mr-1.5 text-base"></i>WhatsApp Campaign Studio</h3>
+                        <textarea id="wa-campaign-text" rows="6" oninput="updateCampaignPreview()" class="w-full bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-xs focus:outline-none focus:border-[#b08d57]">✨ *Styligenie Hub Exclusive!* ✨
+
+Hi {Name}, thank you for shopping with us! You've already saved *₹{Saved}* with us.
+
+Our fresh *New Arrivals* just landed — enjoy an exclusive *Extra 15% OFF* this weekend! 🛍️
+
+Reply *CATALOG* to view photos or visit us today.</textarea>
+                        <div class="bg-[#e7f8ef] border border-emerald-200 rounded-2xl p-4">
+                            <p class="text-[10px] font-bold uppercase text-emerald-800 mb-1.5">Live Message Preview</p>
+                            <div id="wa-campaign-preview" class="whitespace-pre-line text-stone-800 leading-relaxed"></div>
+                        </div>
+                        <button onclick="sendCampaignToSelected()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm">
+                            <i class="fa-brands fa-whatsapp mr-1.5"></i> Launch Campaign to Selected Group
+                        </button>
+                    </div>
+                </section>
+
+                <!-- TAB 4: INVENTORY MASTER -->
+                <section id="tab-inventory" class="hidden space-y-4">
+                    <div class="bg-white border border-stone-200 rounded-3xl overflow-hidden shadow-sm">
+                        <div class="p-5 border-b border-stone-100 flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-stone-900">SGHub Inventory Master (<span id="inv-count">0</span> SKUs)</h3>
+                            <span class="text-xs text-stone-500">Click "Sync Live Sheet" in top bar to pull all 187 SKUs</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-[65vh]">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-stone-50 text-stone-500 uppercase text-[10px] sticky top-0">
+                                    <tr><th class="p-3.5">Display Name</th><th class="p-3.5">Category</th><th class="p-3.5">Brand</th><th class="p-3.5">Size</th><th class="p-3.5">MRP</th><th class="p-3.5">Selling Price</th><th class="p-3.5">Qty</th></tr>
+                                </thead>
+                                <tbody id="inventory-tbody" class="divide-y divide-stone-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: INWARD & GRN -->
+                <section id="tab-inward" class="hidden">
+                    <div class="bg-white border border-stone-200 p-6 rounded-3xl space-y-4 text-xs shadow-sm max-w-xl">
+                        <h3 class="font-bold text-sm text-stone-900">Quick Stock Inward / GRN Restock</h3>
+                        <select id="grn-sku-select" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5"></select>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input id="grn-supplier" type="text" placeholder="Supplier Name" class="bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                            <input id="grn-qty" type="number" min="1" value="5" placeholder="Accepted Qty" class="bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+                        </div>
+                        <button onclick="submitQuickGRN()" class="w-full gold-btn text-white font-semibold py-3 rounded-xl shadow-sm">Approve GRN & Update Sheet Stock</button>
+                    </div>
+                </section>
+
+                <!-- TAB 6: ANALYTICS -->
+                <section id="tab-analytics" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white border border-stone-200 p-5 rounded-2xl shadow-sm"><p class="text-[11px] text-stone-500 uppercase font-semibold">Gross Revenue</p><h3 id="an-rev" class="text-2xl font-extrabold text-stone-900 mt-1">₹0</h3></div>
+                    <div class="bg-white border border-stone-200 p-5 rounded-2xl shadow-sm"><p class="text-[11px] text-stone-500 uppercase font-semibold">Total Expenses</p><h3 id="an-exp" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</h3></div>
+                    <div class="bg-white border border-stone-200 p-5 rounded-2xl shadow-sm"><p class="text-[11px] text-stone-500 uppercase font-semibold">Total Customer Savings</p><h3 id="an-saved" class="text-2xl font-extrabold text-emerald-700 mt-1">₹0</h3></div>
+                    <div class="bg-white border border-stone-200 p-5 rounded-2xl shadow-sm"><p class="text-[11px] text-stone-500 uppercase font-semibold">Inventory Value (SP)</p><h3 id="an-inv" class="text-2xl font-extrabold text-[#8c6b39] mt-1">₹0</h3></div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- PRINTABLE INVOICE MODAL -->
+    <div id="invoice-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div id="printable-receipt" class="space-y-3 text-xs"></div>
+            <div class="space-y-2">
+                <button onclick="sendCurrentInvoiceOnWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs">
+                    <i class="fa-brands fa-whatsapp mr-1.5 text-sm"></i> Send Invoice & Savings on WhatsApp
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="flex-1 bg-stone-900 text-white py-2.5 rounded-xl text-xs font-semibold">Print Bill</button>
+                    <button onclick="document.getElementById('invoice-modal').classList.add('hidden')" class="flex-1 border border-stone-300 text-stone-700 py-2.5 rounded-xl text-xs font-semibold">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHEET SYNC CONFIG MODAL -->
+    <div id="sheet-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+            <h3 class="brand-serif text-lg font-bold text-stone-900">Google Sheet Sync Setup</h3>
+            <p class="text-stone-500">Paste your deployed Apps Script Web App URL (ending in <code class="font-mono">/exec</code>).</p>
+            <input id="cfg-webhook" type="text" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5">
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('sheet-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-stone-100 text-stone-700 font-semibold">Cancel</button>
+                <button onclick="saveSheetConfig()" class="px-4 py-2 rounded-xl gold-btn text-white font-semibold">Save & Sync Live</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================================
+        // WHITE-LABEL CLIENT CONFIG (Edit this block for new clients)
+        // =============================================================
+        const CLIENT_CONFIG = {
+            brandName: "Styligenie Hub",
+            tagline: "Boutique & Designer Garments • Hyderabad",
+            instagram: "@styligeniehub",
+            gstin: "36AABCS8821K1Z4",
+            apiSecret: "SGH-9942-KEY", // Must match API_SECRET in Code.gs
+            defaultWebhookUrl: ""      // Optional: paste your /exec URL here to hardcode it
+        };
+
+        const USERS = {
+            owner: { pwd: 'admin123', role: 'Owner', label: 'Store Owner' },
+            cashier: { pwd: 'pos123', role: 'Cashier', label: 'Billing Cashier' },
+            manager: { pwd: 'inv123', role: 'InventoryManager', label: 'Inventory Manager' }
+        };
+
+        // Starter SKUs from SGHub Inventory Master (replaced automatically when you click "Sync Live Sheet")
+        const STARTER_SKUS = [
+            { displayName: 'Lenin-Shirts-Lacoste-M-Grey', category: 'Shirts', brand: 'Lacoste', size: 'M', colour: 'Grey', mrp: 900, sp: 850, qty: 2 },
+            { displayName: 'Lenin-Shirts-Lacoste-L-Grey', category: 'Shirts', brand: 'Lacoste', size: 'L', colour: 'Grey', mrp: 900, sp: 850, qty: 2 },
+            { displayName: 'Chappal-Foot Wear-Crocs-6-Cream', category: 'Foot Wear', brand: 'Crocs', size: '6', colour: 'Cream', mrp: 850, sp: 600, qty: 1 },
+            { displayName: 'Chappal-Foot Wear-Crocs-9-Black', category: 'Foot Wear', brand: 'Crocs', size: '9', colour: 'Black', mrp: 850, sp: 600, qty: 2 },
+            { displayName: 'Full Sleeve-T Shirt-House Of Never-M-Green', category: 'T Shirt', brand: 'House Of Never', size: 'M', colour: 'Green', mrp: 950, sp: 900, qty: 1 },
+            { displayName: 'Full Sleeve-T Shirt-Human Hug-XL-Cream', category: 'T Shirt', brand: 'Human Hug', size: 'XL', colour: 'Cream', mrp: 799, sp: 700, qty: 1 }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('sgh_live_prods')) || STARTER_SKUS;
+        let customers = JSON.parse(localStorage.getItem('sgh_live_custs')) || [
+            { phone: '9848012345', name: 'Ananya Sharma', visits: 3, totalSpent: 4250, totalSaved: 750, category: 'Shirts' }
+        ];
+        let sales = JSON.parse(localStorage.getItem('sgh_live_sales')) || [];
+        let expenses = JSON.parse(localStorage.getItem('sgh_live_exps')) || [];
+        let cart = [];
+        let lastInvoice = null;
+        let selectedPhones = new Set();
+        let activeUser = 'Owner';
+
+        // Check if opened as a Customer Digital Invoice link (?bill=...)
+        (function checkPublicBill() {
+            const params = new URLSearchParams(window.location.search);
+            const encoded = params.get('bill');
+            if (encoded) {
+                try {
+                    const inv = JSON.parse(decodeURIComponent(atob(encoded)));
+                    document.getElementById('auth-screen').classList.add('hidden');
+                    document.getElementById('public-bill-view').classList.remove('hidden');
+                    document.getElementById('public-bill-content').innerHTML = buildReceiptHTML(inv);
+                } catch (e) {}
+            }
+        })();
+
+        function getWebhookUrl() {
+            return localStorage.getItem('sgh_webhook_url') || CLIENT_CONFIG.defaultWebhookUrl;
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('login-uid').value.trim().toLowerCase();
+            const p = document.getElementById('login-pwd').value.trim();
+            if (!USERS[u] || USERS[u].pwd !== p) { alert('Invalid credentials.'); return; }
+            activeUser = USERS[u].label;
+            document.getElementById('active-user-label').innerText = activeUser;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            let firstTab = null;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const allowed = btn.getAttribute('data-roles').split(',');
+                if (!allowed.includes(USERS[u].role)) btn.classList.add('hidden');
+                else { btn.classList.remove('hidden'); if (!firstTab) firstTab = btn.id.replace('nav-', ''); }
+            });
+            initApp();
+            if (firstTab) switchTab(firstTab);
+        }
+
+        function initApp() {
+            document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('cfg-webhook').value = getWebhookUrl();
+            refreshUI();
+            if (getWebhookUrl()) syncFromGoogleSheet();
+        }
+
+        function refreshUI() {
+            const cats = [...new Set(products.map(p => p.category).filter(Boolean))];
+            document.getElementById('pos-cat-filter').innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('grn-sku-select').innerHTML = products.map(p => `<option value="${p.displayName}">${p.displayName} (Qty: ${p.qty})</option>`).join('');
+            renderPOS(); renderCart(); renderExpenses(); renderInventory(); renderCampaignAudience(); renderAnalytics();
+        }
+
+        function switchTab(tab) {
+            ['pos', 'expenses', 'crm', 'inventory', 'inward', 'analytics'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const b = document.getElementById(`nav-${t}`);
+                if (b) { b.classList.remove('gold-btn', 'text-white', 'font-semibold', 'shadow-sm'); b.classList.add('text-stone-600', 'hover:bg-stone-100'); }
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const active = document.getElementById(`nav-${tab}`);
+            if (active) { active.classList.add('gold-btn', 'text-white', 'font-semibold', 'shadow-sm'); active.classList.remove('text-stone-600', 'hover:bg-stone-100'); }
+            const titles = { pos: 'POS & Live Billing', expenses: 'Day-to-Day Expenses', crm: 'WhatsApp Campaigns', inventory: 'SGHub Inventory Master', inward: 'Inward & GRN', analytics: 'Executive Analytics' };
+            document.getElementById('page-title').innerText = titles[tab];
+        }
+
+        // --- GOOGLE SHEET TWO-WAY SYNC ---
+        function openSheetModal() { document.getElementById('sheet-modal').classList.remove('hidden'); }
+        function saveSheetConfig() {
+            const url = document.getElementById('cfg-webhook').value.trim();
+            localStorage.setItem('sgh_webhook_url', url);
+            document.getElementById('sheet-modal').classList.add('hidden');
+            if (url) syncFromGoogleSheet();
+        }
+
+        async function syncFromGoogleSheet() {
+            const url = getWebhookUrl();
+            if (!url) { openSheetModal(); return; }
+            const btn = document.getElementById('btn-sync-now');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Syncing...`;
+            try {
+                const res = await fetch(`${url}?key=${encodeURIComponent(CLIENT_CONFIG.apiSecret)}`);
+                const json = await res.json();
+                if (json.status === 'ok' && json.data && json.data.inventory.length > 0) {
+                    products = json.data.inventory.map(r => ({
+                        displayName: r['Display Name'] || r['Product description'] || 'Unnamed SKU',
+                        category: r['Category'] || 'General',
+                        brand: r['Brand'] || '',
+                        size: r['Size'] || '',
+                        colour: r['Colour'] || '',
+                        mrp: Number(r['MRP']) || 0,
+                        sp: Number(r['Selling Price']) || Number(r['MRP']) || 0,
+                        qty: Number(r['Qty']) || 0
+                    }));
+                    localStorage.setItem('sgh_live_prods', JSON.stringify(products));
+                    refreshUI();
+                    alert(`Synced ${products.length} live SKUs from SGHub Inventory Master!`);
+                } else {
+                    alert(json.message || 'Connected, but no inventory rows found.');
+                }
+            } catch (err) {
+                alert('Sync failed. Make sure your Apps Script Web App is deployed with "Who has access: Anyone".');
+            }
+            btn.innerHTML = `<i class="fa-solid fa-rotate mr-1"></i> Sync Live Sheet`;
+        }
+
+        function postToSheet(payload) {
+            const url = getWebhookUrl();
+            if (!url) return;
+            fetch(url, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, apiSecret: CLIENT_CONFIG.apiSecret })
+            }).catch(() => {});
+        }
+
+        // --- POS & WHATSAPP INVOICING ---
+        function renderPOS() {
+            const q = document.getElementById('pos-search').value.toLowerCase();
+            const cat = document.getElementById('pos-cat-filter').value;
+            const list = products.filter(p => (p.displayName.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)) && (cat === 'ALL' || p.category === cat));
+            document.getElementById('pos-grid').innerHTML = list.map((p, idx) => {
+                const save = Math.max(0, p.mrp - p.sp);
+                const pct = p.mrp > 0 ? Math.round((save / p.mrp) * 100) : 0;
+                return `
+                    <div onclick="addToCart('${p.displayName.replace(/'/g, "\\'")}')" class="bg-white border border-stone-200 hover:border-[#b08d57] p-4 rounded-2xl cursor-pointer transition flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between text-[10px]">
+                                <span class="bg-stone-100 text-stone-600 px-2 py-0.5 rounded font-semibold">${p.category}</span>
+                                ${pct > 0 ? `<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold">${pct}% OFF</span>` : ''}
+                            </div>
+                            <h4 class="font-bold text-stone-900 text-xs mt-2 leading-snug">${p.displayName}</h4>
+                            <p class="text-[11px] text-stone-500 mt-1">${p.brand} • Size ${p.size} • <strong class="${p.qty < 2 ? 'text-rose-600' : 'text-stone-700'}">${p.qty} left</strong></p>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-stone-100 flex justify-between items-end">
+                            <div>
+                                <p class="text-[10px] text-stone-400 line-through">MRP ₹${p.mrp}</p>
+                                <p class="font-extrabold text-stone-900 text-sm">₹${p.sp}</p>
+                            </div>
+                            <span class="text-[10px] text-emerald-700 font-semibold">Save ₹${save}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function lookupCustomer() {
+            const ph = document.getElementById('bill-phone').value;
+            const hint = document.getElementById('bill-phone-hint');
+            if (ph.length === 10) {
+                hint.innerText = '✓ Valid 10-digit number';
+                hint.className = 'text-[10px] text-emerald-700 mt-1 font-medium';
+                const c = customers.find(x => x.phone === ph);
+                if (c) document.getElementById('bill-name').value = c.name;
+            } else {
+                hint.innerText = `${ph.length}/10 digits required`;
+                hint.className = 'text-[10px] text-amber-600 mt-1';
+            }
+        }
+
+        function addToCart(displayName) {
+            const p = products.find(x => x.displayName === displayName);
+            if (!p || p.qty <= 0) { alert('Out of stock!'); return; }
+            const ex = cart.find(c => c.displayName === displayName);
+            if (ex) { if (ex.qty < p.qty) ex.qty++; else alert('Max stock reached.'); }
+            else cart.push({ ...p, qty: 1 });
+            renderCart();
+        }
+
+        function clearCart() { cart = []; renderCart(); }
+
+        function renderCart() {
+            const box = document.getElementById('cart-list');
+            const pill = document.getElementById('live-savings-pill');
+            if (cart.length === 0) {
+                box.innerHTML = `<p class="text-center text-stone-400 py-12">Tap products on the left to add to bill.</p>`;
+                pill.classList.add('hidden');
+                document.getElementById('cart-mrp-total').innerText = '₹0.00';
+                document.getElementById('cart-mrp-saving').innerText = '- ₹0.00';
+                document.getElementById('cart-net-total').innerText = '₹0.00';
+                return;
+            }
+            let mrpSum = 0, spSum = 0;
+            box.innerHTML = cart.map((c, i) => {
+                mrpSum += c.mrp * c.qty; spSum += c.sp * c.qty;
+                return `
+                    <div class="py-2 flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-semibold text-stone-900">${c.displayName}</p>
+                            <p class="text-[10px] text-stone-500"><span class="line-through">₹${c.mrp}</span> <strong>₹${c.sp}</strong> × ${c.qty}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-stone-900">₹${c.sp * c.qty}</span>
+                            <button onclick="cart.splice(${i},1);renderCart();" class="text-rose-500"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const mrpDiff = Math.max(0, mrpSum - spSum);
+            const extra = Math.max(0, parseFloat(document.getElementById('bill-extra-disc').value) || 0);
+            const net = Math.max(0, spSum - extra);
+            const totSave = mrpDiff + extra;
+            const pct = mrpSum > 0 ? Math.round((totSave / mrpSum) * 100) : 0;
+
+            document.getElementById('cart-mrp-total').innerText = `₹${mrpSum.toFixed(2)}`;
+            document.getElementById('cart-mrp-saving').innerText = `- ₹${mrpDiff.toFixed(2)}`;
+            document.getElementById('cart-net-total').innerText = `₹${net.toFixed(2)}`;
+            if (totSave > 0) { pill.classList.remove('hidden'); document.getElementById('live-savings-val').innerText = `₹${totSave.toFixed(0)} (${pct}% OFF)`; }
+            else pill.classList.add('hidden');
+        }
+
+        function buildReceiptHTML(inv) {
+            return `
+                <div class="text-center border-b border-dashed border-stone-300 pb-3">
+                    <h2 class="brand-serif text-xl font-bold text-stone-900">${CLIENT_CONFIG.brandName}</h2>
+                    <p class="text-[11px] text-stone-500">${CLIENT_CONFIG.tagline}</p>
+                    <p class="text-[10px] text-stone-400">IG: ${CLIENT_CONFIG.instagram} | GSTIN: ${CLIENT_CONFIG.gstin}</p>
+                </div>
+                <div class="flex justify-between text-[11px] text-stone-600">
+                    <div><p><strong>Invoice:</strong> ${inv.id}</p><p><strong>Customer:</strong> ${inv.name} (${inv.phone})</p></div>
+                    <div class="text-right"><p><strong>Date:</strong> ${inv.date}</p><p><strong>Mode:</strong> ${inv.mode}</p></div>
+                </div>
+                <table class="w-full text-left border-t border-b border-stone-200 text-[11px]">
+                    <thead><tr class="text-stone-500 border-b"><th class="py-1.5">Item</th><th class="py-1.5 text-right">MRP</th><th class="py-1.5 text-right">Net</th></tr></thead>
+                    <tbody>${inv.items.map(i => `<tr><td class="py-1">${i.n} (×${i.q})</td><td class="py-1 text-right text-stone-400 line-through">₹${i.m * i.q}</td><td class="py-1 text-right font-bold">₹${i.s * i.q}</td></tr>`).join('')}</tbody>
+                </table>
+                <div class="text-right space-y-0.5 text-[11px]">
+                    <p class="text-stone-500">Total MRP: <span class="line-through">₹${inv.mrpSum}</span></p>
+                    <p class="text-emerald-700 font-semibold">MRP vs SP Saving: -₹${inv.mrpDiff}</p>
+                    ${inv.extra > 0 ? `<p class="text-emerald-700 font-semibold">Extra Discount: -₹${inv.extra}</p>` : ''}
+                    <p class="text-base font-extrabold text-stone-900 pt-1">Net Paid: ₹${inv.net}</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+                    <p class="text-emerald-800 font-extrabold text-xs">🎉 You Saved ₹${inv.totSave} (${inv.pct}% OFF) on this bill!</p>
+                </div>
+            `;
+        }
+
+        function completeSale() {
+            if (cart.length === 0) { alert('Add items first.'); return; }
+            const phone = document.getElementById('bill-phone').value.trim();
+            if (!/^\d{10}$/.test(phone)) { alert('Enter a valid 10-digit WhatsApp number.'); return; }
+
+            const name = document.getElementById('bill-name').value.trim() || 'Valued Customer';
+            const note = document.getElementById('bill-note').value.trim();
+            const mode = document.getElementById('bill-pay-mode').value;
+            const extra = Math.max(0, parseFloat(document.getElementById('bill-extra-disc').value) || 0);
+            const mrpSum = cart.reduce((s, c) => s + c.mrp * c.qty, 0);
+            const spSum = cart.reduce((s, c) => s + c.sp * c.qty, 0);
+            const mrpDiff = Math.max(0, mrpSum - spSum);
+            const net = Math.max(0, spSum - extra);
+            const totSave = mrpDiff + extra;
+            const pct = mrpSum > 0 ? Math.round((totSave / mrpSum) * 100) : 0;
+            const id = 'SGH-' + Math.floor(100000 + Math.random() * 900000);
+            const date = new Date().toLocaleDateString('en-IN');
+
+            // Deduct local stock
+            const adjustments = cart.map(c => {
+                const p = products.find(x => x.displayName === c.displayName);
+                if (p) p.qty = Math.max(0, p.qty - c.qty);
+                return { displayName: c.displayName, delta: -c.qty };
+            });
+            localStorage.setItem('sgh_live_prods', JSON.stringify(products));
+
+            lastInvoice = { id, date, phone, name, mode, mrpSum, mrpDiff, extra, net, totSave, pct, items: cart.map(c => ({ n: c.displayName, q: c.qty, m: c.mrp, s: c.sp })) };
+            sales.unshift(lastInvoice);
+            localStorage.setItem('sgh_live_sales', JSON.stringify(sales));
+
+            let cx = customers.find(c => c.phone === phone);
+            if (cx) { cx.visits++; cx.totalSpent += net; cx.totalSaved += totSave; cx.name = name; }
+            else customers.unshift({ phone, name, visits: 1, totalSpent: net, totalSaved: totSave, category: cart[0].category });
+            localStorage.setItem('sgh_live_custs', JSON.stringify(customers));
+
+            const billToken = btoa(encodeURIComponent(JSON.stringify(lastInvoice)));
+            const baseUrl = window.location.origin + window.location.pathname;
+            lastInvoice.link = `${baseUrl}?bill=${billToken}`;
+
+            // Push to Google Sheets (Billing + Deduct Inventory + Customer Tracker)
+            postToSheet({
+                action: 'adjustStock',
+                tabName: 'Billing',
+                rowValues: [id, new Date().toLocaleString('en-IN'), phone, name, cart.map(c => `${c.displayName} x${c.qty}`).join(', '), cart.reduce((s, c) => s + c.qty, 0), mrpSum, mrpDiff, extra, totSave, `${pct}%`, net, mode, activeUser, 'Yes', lastInvoice.link],
+                adjustments
+            });
+            postToSheet({
+                tabName: 'Customer Tracker',
+                rowValues: [phone, name, date, date, cx ? cx.visits : 1, cx ? cx.totalSpent : net, cx ? cx.totalSaved : totSave, cart[0].category, (cx && cx.totalSpent >= 3000) ? 'VIP' : 'Regular', note]
+            });
+
+            document.getElementById('printable-receipt').innerHTML = buildReceiptHTML(lastInvoice);
+            document.getElementById('invoice-modal').classList.remove('hidden');
+
+            if (document.getElementById('auto-open-wa').checked) sendCurrentInvoiceOnWhatsApp();
+
+            cart = [];
+            document.getElementById('bill-extra-disc').value = '';
+            document.getElementById('bill-note').value = '';
+            refreshUI();
+        }
+
+        function sendCurrentInvoiceOnWhatsApp() {
+            if (!lastInvoice) return;
+            const msg = `✨ *Thank you for shopping at ${CLIENT_CONFIG.brandName}!* ✨\n\nHi ${lastInvoice.name},\n🧾 *Invoice:* ${lastInvoice.id}\n💳 *Net Paid:* ₹${lastInvoice.net} (${lastInvoice.mode})\n🎉 *You Saved:* *₹${lastInvoice.totSave} (${lastInvoice.pct}% OFF)* on MRP ₹${lastInvoice.mrpSum}!\n\n📄 *View Digital Invoice:*\n${lastInvoice.link}\n\nFollow us: ${CLIENT_CONFIG.instagram}`;
+            window.open(`https://api.whatsapp.com/send?phone=91${lastInvoice.phone}&text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // --- EXPENSES ---
+        function addExpense() {
+            const date = document.getElementById('exp-date').value;
+            const cat = document.getElementById('exp-cat').value;
+            const amt = parseFloat(document.getElementById('exp-amount').value);
+            const mode = document.getElementById('exp-mode').value;
+            const desc = document.getElementById('exp-desc').value.trim() || cat;
+            if (!date || isNaN(amt) || amt <= 0) { alert('Enter valid date and amount.'); return; }
+            const expId = 'EXP-' + Math.floor(1000 + Math.random() * 9000);
+            expenses.unshift({ id: expId, date, cat, amt, mode, desc });
+            localStorage.setItem('sgh_live_exps', JSON.stringify(expenses));
+            postToSheet({ tabName: 'Daily Expenses', rowValues: [expId, date, cat, desc, mode, amt, activeUser] });
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-desc').value = '';
+            renderExpenses(); renderAnalytics();
+        }
+
+        function renderExpenses() {
+            const f = document.getElementById('exp-filter-cat').value;
+            const today = new Date().toISOString().slice(0, 10);
+            const todayTot = expenses.filter(e => e.date === today).reduce((s, e) => s + e.amt, 0);
+            const totExp = expenses.reduce((s, e) => s + e.amt, 0);
+            const totRev = sales.reduce((s, x) => s + x.net, 0);
+            document.getElementById('exp-kpi-today').innerText = `₹${todayTot.toLocaleString('en-IN')}`;
+            document.getElementById('exp-kpi-total').innerText = `₹${totExp.toLocaleString('en-IN')}`;
+            document.getElementById('exp-kpi-rev').innerText = `₹${totRev.toLocaleString('en-IN')}`;
+            document.getElementById('exp-kpi-net').innerText = `₹${(totRev - totExp).toLocaleString('en-IN')}`;
+
+            const rows = f === 'ALL' ? expenses : expenses.filter(e => e.cat === f);
+            document.getElementById('expenses-tbody').innerHTML = rows.length === 0
+                ? `<tr><td colspan="5" class="p-6 text-center text-stone-400">No expenses logged yet.</td></tr>`
+                : rows.map(e => `<tr><td class="p-4 font-mono text-[11px]">${e.date}</td><td class="p-4">${e.cat}</td><td class="p-4 font-medium">${e.desc}</td><td class="p-4">${e.mode}</td><td class="p-4 text-right font-bold text-rose-600">₹${e.amt}</td></tr>`).join('');
+        }
+
+        // --- WHATSAPP CAMPAIGNS ---
+        function renderCampaignAudience() {
+            const seg = document.getElementById('crm-segment-filter').value;
+            const cat = document.getElementById('crm-cat-filter').value;
+            const list = customers.filter(c => {
+                let ok = true;
+                if (seg === 'VIP') ok = c.totalSpent >= 3000;
+                else if (seg === 'REPEAT') ok = c.visits >= 2;
+                else if (seg === 'NEW') ok = c.visits === 1;
+                return ok && (cat === 'ALL' || c.category === cat);
+            });
+            selectedPhones = new Set(list.map(c => c.phone));
+            document.getElementById('selected-audience-badge').innerText = `${selectedPhones.size} Selected`;
+            document.getElementById('crm-audience-list').innerHTML = list.map(c => `
+                <label class="flex items-center justify-between bg-stone-50 border border-stone-200 p-3 rounded-2xl cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <input type="checkbox" checked onchange="this.checked ? selectedPhones.add('${c.phone}') : selectedPhones.delete('${c.phone}'); document.getElementById('selected-audience-badge').innerText=selectedPhones.size+' Selected';" class="accent-[#b08d57] w-4 h-4">
+                        <div>
+                            <p class="font-bold text-stone-900">${c.name}</p>
+                            <p class="text-[10px] text-stone-500 font-mono">${c.phone} • Spent ₹${c.totalSpent} • Saved ₹${c.totalSaved || 0}</p>
+                        </div>
+                    </div>
+                </label>
+            `).join('');
+            updateCampaignPreview();
+        }
+
+        function updateCampaignPreview() {
+            const raw = document.getElementById('wa-campaign-text').value;
+            const sample = customers.find(c => selectedPhones.has(c.phone)) || { name: 'Customer', totalSaved: 500 };
+            document.getElementById('wa-campaign-preview').innerText = raw.replace(/{Name}/g, sample.name).replace(/{Saved}/g, sample.totalSaved || 0);
+        }
+
+        function sendCampaignToSelected() {
+            const targets = [...selectedPhones];
+            if (targets.length === 0) { alert('Select at least one customer.'); return; }
+            const c = customers.find(x => x.phone === targets[0]);
+            const msg = document.getElementById('wa-campaign-text').value.replace(/{Name}/g, c.name).replace(/{Saved}/g, c.totalSaved || 0);
+            postToSheet({ tabName: 'WhatsApp Campaigns', rowValues: ['CMP-' + Math.floor(1000 + Math.random() * 9000), new Date().toLocaleDateString('en-IN'), document.getElementById('crm-segment-filter').value, document.getElementById('crm-cat-filter').value, targets.length, msg, activeUser] });
+            window.open(`https://api.whatsapp.com/send?phone=91${c.phone}&text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // --- INVENTORY, GRN & ANALYTICS ---
+        function renderInventory() {
+            document.getElementById('inv-count').innerText = products.length;
+            document.getElementById('inventory-tbody').innerHTML = products.map(p => `
+                <tr><td class="p-3.5 font-semibold text-stone-900">${p.displayName}</td><td class="p-3.5">${p.category}</td><td class="p-3.5">${p.brand}</td><td class="p-3.5">${p.size}</td><td class="p-3.5 text-stone-400">₹${p.mrp}</td><td class="p-3.5 font-bold">₹${p.sp}</td><td class="p-3.5 font-bold">${p.qty}</td></tr>
+            `).join('');
+        }
+
+        function submitQuickGRN() {
+            const dn = document.getElementById('grn-sku-select').value;
+            const sup = document.getElementById('grn-supplier').value.trim() || 'Direct Vendor';
+            const qty = parseInt(document.getElementById('grn-qty').value) || 0;
+            if (!dn || qty <= 0) return;
+            const p = products.find(x => x.displayName === dn);
+            if (p) p.qty += qty;
+            localStorage.setItem('sgh_live_prods', JSON.stringify(products));
+            postToSheet({ action: 'adjustStock', tabName: 'Inward&GRN', rowValues: ['GRN-' + Math.floor(1000 + Math.random() * 9000), new Date().toLocaleDateString('en-IN'), sup, 'MANUAL', p.category, '', dn, p.brand, p.size, p.colour, 0, p.mrp, p.sp, qty, 0, qty, 'Manual', activeUser], adjustments: [{ displayName: dn, delta: qty }] });
+            alert(`Added +${qty} units to ${dn} and synced to Google Sheet!`);
+            refreshUI();
+        }
+
+        function renderAnalytics() {
+            document.getElementById('an-rev').innerText = `₹${sales.reduce((s, x) => s + x.net, 0).toLocaleString('en-IN')}`;
+            document.getElementById('an-exp').innerText = `₹${expenses.reduce((s, e) => s + e.amt, 0).toLocaleString('en-IN')}`;
+            document.getElementById('an-saved').innerText = `₹${sales.reduce((s, x) => s + x.totSave, 0).toLocaleString('en-IN')}`;
+            document.getElementById('an-inv').innerText = `₹${products.reduce((s, p) => s + p.sp * p.qty, 0).toLocaleString('en-IN')}`;
+        }
+    </script>
+</body>
+</html>

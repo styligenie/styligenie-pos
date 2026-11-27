@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Styligenie Hub — Express Reel Order & UPI Checkout</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           LUXURY BOUTIQUE DESIGN TOKENS
+           ========================================================= */
+        :root {
+            --bg-ivory: #FAF7F2;
+            --bg-card: #FFFFFF;
+            --bg-soft: #F4EDE2;
+            --gold-border: #D4AF37;
+            --gold-subtle: rgba(212, 175, 55, 0.35);
+            --text-espresso: #1F1A17;
+            --text-taupe: #6B6056;
+            --bronze: #8C6239;
+            --emerald-saving: #15803D;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-ivory);
+            color: var(--text-espresso);
+        }
+
+        .font-serif-brand {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .boutique-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--gold-subtle);
+            border-radius: 1.25rem;
+            box-shadow: 0 6px 24px -8px rgba(31, 26, 23, 0.07);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .product-card-hover:hover {
+            border-color: var(--gold-border);
+            box-shadow: 0 10px 26px -8px rgba(212, 175, 55, 0.22);
+        }
+
+        .product-selected {
+            border: 1.5px solid var(--gold-border) !important;
+            background-color: #FFFDF9;
+            box-shadow: 0 8px 24px -6px rgba(212, 175, 55, 0.25);
+        }
+
+        .boutique-input {
+            background-color: #FAF7F2;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            color: var(--text-espresso);
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        .boutique-input:focus {
+            outline: none;
+            border-color: var(--gold-border);
+            background-color: #FFFFFF;
+        }
+
+        .btn-espresso {
+            background-color: #1F1A17;
+            color: #FAF7F2;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+        .btn-espresso:hover {
+            background-color: #362E29;
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #B8860B 0%, #D4AF37 100%);
+            color: #FFFFFF;
+            transition: opacity 0.2s ease;
+        }
+        .btn-gold:hover {
+            opacity: 0.94;
+        }
+
+        @keyframes toastSlide {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-anim { animation: toastSlide 0.25s ease forwards; }
+    </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+
+    <!-- =========================================================
+         TOP BOUTIQUE HEADER (WITH DEMO REEL SWITCHER WHEN UNCONFIGURED)
+         ========================================================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#D4AF37]/30 px-4 py-3.5 shadow-sm">
+        <div class="max-w-xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl btn-gold flex items-center justify-center shadow-sm shrink-0">
+                    <i class="fa-solid fa-crown text-white text-sm"></i>
+                </div>
+                <div>
+                    <h1 id="cfg-brand-name" class="font-serif-brand text-lg font-bold text-[#1F1A17] leading-tight">Styligenie Hub</h1>
+                    <p id="cfg-tagline" class="text-[11px] text-[#8C6239] font-medium">@styligeniehub • Boutique & Designer Garments</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Reel Context Badge -->
+                <span id="reel-badge" class="hidden px-2.5 py-1 rounded-full bg-[#FAF7F2] border border-[#D4AF37]/50 text-[#8C6239] text-[10px] font-bold tracking-wide">
+                    <i class="fa-brands fa-instagram mr-1"></i><span id="reel-badge-text">Featured in REEL01</span>
+                </span>
+
+                <!-- Demo Mode Reel Switcher (Only visible when appsScriptUrl is empty) -->
+                <div id="demo-reel-switcher" class="hidden flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D4AF37]/40 rounded-xl px-2 py-1 text-[11px]">
+                    <span class="text-[#8C6239] font-semibold hidden sm:inline">Demo Reel:</span>
+                    <select id="demo-reel-select" onchange="handleDemoReelSwitch(this.value)" class="bg-transparent font-bold text-[#1F1A17] focus:outline-none cursor-pointer">
+                        <option value="">All Items</option>
+                        <option value="REEL01">REEL01</option>
+                        <option value="REEL02">REEL02</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         PROGRESS STEPPER
+         ========================================================= -->
+    <div class="max-w-xl mx-auto px-4 pt-5 pb-2">
+        <div class="flex items-center justify-between text-[11px] font-semibold">
+            <div id="prog-1" class="flex items-center gap-1.5 text-[#1F1A17]">
+                <span class="w-6 h-6 rounded-full btn-espresso flex items-center justify-center text-[10px] font-bold">1</span>
+                <span>Select & Address</span>
+            </div>
+            <div class="flex-1 h-px bg-[#D4AF37]/40 mx-2"></div>
+            <div id="prog-2" class="flex items-center gap-1.5 text-[#6B6056]">
+                <span class="w-6 h-6 rounded-full bg-[#F4EDE2] border border-[#D4AF37]/40 flex items-center justify-center text-[10px] font-bold">2</span>
+                <span>UPI Payment</span>
+            </div>
+            <div class="flex-1 h-px bg-[#D4AF37]/40 mx-2"></div>
+            <div id="prog-3" class="flex items-center gap-1.5 text-[#6B6056]">
+                <span class="w-6 h-6 rounded-full bg-[#F4EDE2] border border-[#D4AF37]/40 flex items-center justify-center text-[10px] font-bold">3</span>
+                <span>Confirmed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MAIN CONTENT CONTAINER
+         ========================================================= -->
+    <main class="max-w-xl mx-auto px-4 pt-3 space-y-5">
+
+        <!-- =====================================================
+             STEP 1: PRODUCT SELECTION, PINCODE SLABS & DETAILS
+             ===================================================== -->
+        <section id="step-1-section" class="space-y-5">
+
+            <!-- 1. Featured Garments Card -->
+            <div class="boutique-card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-serif-brand text-lg font-bold text-[#1F1A17]">1. Choose Your Garments</h2>
+                        <p class="text-xs text-[#6B6056]">Tap any item to add to your order bag</p>
+                    </div>
+                    <span id="bag-count-pill" class="px-2.5 py-1 rounded-full bg-[#F4EDE2] text-[#8C6239] text-[11px] font-bold">0 Selected</span>
+                </div>
+
+                <!-- Loading Spinner -->
+                <div id="products-loader" class="hidden py-8 text-center text-xs text-[#6B6056] space-y-2">
+                    <i class="fa-solid fa-circle-notch fa-spin text-xl text-[#D4AF37]"></i>
+                    <p>Loading live boutique stock...</p>
+                </div>
+
+                <!-- Product Cards Grid -->
+                <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                <!-- Mini Order Bag (Shows when >= 1 item selected) -->
+                <div id="mini-bag-box" class="hidden bg-[#FAF7F2] border border-[#D4AF37]/40 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs font-bold text-[#1F1A17] pb-1.5 border-b border-[#D4AF37]/25">
+                        <span><i class="fa-solid fa-bag-shopping text-[#B8860B] mr-1.5"></i>Your Order Bag</span>
+                        <button onclick="clearBag()" class="text-[11px] text-rose-600 hover:underline font-semibold">Clear</button>
+                    </div>
+                    <div id="mini-bag-items" class="divide-y divide-[#D4AF37]/20 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- 2. Pincode Serviceability & Delivery Slabs -->
+            <div class="boutique-card p-5 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-serif-brand text-lg font-bold text-[#1F1A17]">2. Delivery PIN Code</h2>
+                    <span class="text-[10px] text-[#6B6056] font-medium">Try: 500034, 500001</span>
+                </div>
+                <div class="relative">
+                    <i class="fa-solid fa-location-dot absolute left-3.5 top-3.5 text-[#B8860B] text-sm"></i>
+                    <input id="cust-pin" type="text" inputmode="numeric" maxlength="6" value="500034"
+                        oninput="this.value=this.value.replace(/[^0-9]/g,''); recalculateOrder();"
+                        placeholder="Enter 6-digit delivery PIN code"
+                        class="boutique-input w-full rounded-xl pl-10 pr-4 py-3 text-sm font-mono font-bold tracking-wider">
+                </div>
+                <div id="pin-status-box" class="rounded-xl p-3 text-xs leading-relaxed bg-[#FAF7F2] border border-[#D4AF37]/30"></div>
+            </div>
+
+            <!-- 3. Customer Details & Payment Mode -->
+            <div class="boutique-card p-5 space-y-4 text-xs">
+                <h2 class="font-serif-brand text-lg font-bold text-[#1F1A17]">3. Delivery & Payment Details</h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[#6B6056] font-semibold mb-1">Full Name *</label>
+                        <input id="cust-name" type="text" placeholder="e.g. Ananya Sharma" class="boutique-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[#6B6056] font-semibold mb-1">10-Digit WhatsApp Number *</label>
+                        <input id="cust-phone" type="text" inputmode="numeric" maxlength="10"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,''); validatePhoneUI();"
+                            placeholder="9876543210" class="boutique-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono">
+                        <p id="phone-hint" class="text-[10px] text-[#6B6056] mt-1">10 digits required for order updates</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[#6B6056] font-semibold mb-1">Complete Delivery Address *</label>
+                    <textarea id="cust-address" rows="2" placeholder="Flat / House No., Building, Street, Landmark..." class="boutique-input w-full rounded-xl px-3.5 py-2.5 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[#6B6056] font-semibold mb-1">Payment Option</label>
+                    <select id="pay-type" onchange="recalculateOrder()" class="boutique-input w-full rounded-xl px-3.5 py-3 text-xs font-semibold">
+                        <option value="FULL_UPI">Full UPI Payment (Priority Dispatch • 0% Fee)</option>
+                        <option value="PARTIAL_COD" id="opt-partial-cod">Partial Advance (₹150 UPI + Balance COD — Local PINs Only)</option>
+                    </select>
+                    <p id="cod-disabled-note" class="hidden text-[10px] text-amber-700 font-medium mt-1">
+                        <i class="fa-solid fa-circle-info mr-1"></i>Partial COD is available only for serviceable local PIN codes.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 4. Live Bill & Savings Summary -->
+            <div class="boutique-card p-5 space-y-3 text-xs">
+                <h2 class="font-serif-brand text-lg font-bold text-[#1F1A17]">Order Summary</h2>
+
+                <!-- Emerald Savings Banner -->
+                <div id="summary-saving-banner" class="hidden bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                    <span class="text-[#15803D] font-bold"><i class="fa-solid fa-sparkles mr-1.5"></i>Total Savings (MRP vs SP)</span>
+                    <span id="sum-saving-highlight" class="text-[#15803D] font-extrabold text-sm">₹0</span>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <div class="flex justify-between text-[#6B6056]">
+                        <span>Total MRP Value</span>
+                        <span id="sum-mrp" class="line-through">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between text-[#15803D] font-semibold">
+                        <span>Boutique Offer Savings</span>
+                        <span id="sum-savings">- ₹0.00</span>
+                    </div>
+                    <div class="flex justify-between text-[#6B6056]">
+                        <span>Item Subtotal</span>
+                        <span id="sum-sub" class="font-semibold text-[#1F1A17]">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between text-[#6B6056]">
+                        <span>Delivery Charge</span>
+                        <span id="sum-del" class="font-bold text-[#15803D]">FREE</span>
+                    </div>
+                    <div class="flex justify-between text-base font-extrabold text-[#1F1A17] pt-2.5 border-t border-[#D4AF37]/30">
+                        <span>Net Order Total</span>
+                        <span id="sum-total">₹0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-[#FAF7F2] border border-[#D4AF37]/40 rounded-xl px-3.5 py-2.5 mt-1">
+                        <span class="font-bold text-[#8C6239]">Payable Now via UPI</span>
+                        <span id="sum-pay-now" class="text-lg font-extrabold text-[#1F1A17]">₹0.00</span>
+                    </div>
+                    <div id="sum-cod-row" class="hidden flex justify-between text-[11px] text-[#6B6056] px-1">
+                        <span>Balance Cash on Delivery (at doorstep)</span>
+                        <span id="sum-cod-bal" class="font-bold text-[#1F1A17]">₹0.00</span>
+                    </div>
+                </div>
+
+                <button onclick="proceedToPayment()" class="btn-espresso w-full py-3.5 rounded-xl text-sm font-bold shadow-md flex items-center justify-center gap-2 mt-2">
+                    Proceed to UPI Payment <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             STEP 2: ZERO-COMMISSION UPI CHECKOUT & 12-DIGIT UTR
+             ===================================================== -->
+        <section id="step-2-section" class="hidden space-y-5">
+            <div class="boutique-card p-6 text-center space-y-4">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#15803D] text-[11px] font-bold">
+                    <i class="fa-solid fa-shield-halved"></i> Zero-Commission Direct UPI
+                </div>
+
+                <div>
+                    <p class="text-xs text-[#6B6056] uppercase tracking-wider font-semibold">Amount Payable Now</p>
+                    <h2 id="upi-amount-display" class="font-serif-brand text-3xl font-bold text-[#1F1A17] mt-1">₹0.00</h2>
+                </div>
+
+                <!-- Merchant UPI ID with Copy -->
+                <div class="inline-flex items-center gap-2 bg-[#FAF7F2] border border-[#D4AF37]/40 rounded-xl px-3.5 py-2 text-xs">
+                    <span class="text-[#6B6056]">UPI ID:</span>
+                    <strong id="upi-id-display" class="font-mono text-[#1F1A17]">styligeniehub@upi</strong>
+                    <button onclick="copyMerchantUpi()" class="text-[#8C6239] hover:text-[#1F1A17] ml-1" title="Copy UPI ID">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <!-- Dynamic QR Code -->
+                <div class="flex justify-center">
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-[#D4AF37]/50 shadow-sm inline-block">
+                        <img id="upi-qr-img" src="https://placehold.co/220x220/FAF7F2/8C6239?text=UPI+QR" alt="Styligenie Hub UPI QR Code" class="w-48 h-48 rounded-lg object-contain">
+                    </div>
+                </div>
+
+                <!-- One-Tap Mobile UPI Intent Deep Link -->
+                <a id="upi-deep-link" href="#" class="btn-gold w-full py-3.5 rounded-xl text-sm font-bold shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-mobile-screen-button"></i> Open GPay / PhonePe / Paytm
+                </a>
+                <p class="text-[11px] text-[#6B6056]">Scan the QR code or tap the button above to pay the exact amount.</p>
+            </div>
+
+            <!-- 12-Digit UTR Input -->
+            <div class="boutique-card p-5 space-y-3.5 text-xs">
+                <div>
+                    <label class="block text-[#1F1A17] font-bold text-sm mb-1">Enter 12-Digit UPI Transaction / UTR ID *</label>
+                    <p class="text-[11px] text-[#6B6056] mb-2">After paying, copy the 12-digit UPI Ref / UTR number from your payment receipt and enter it below.</p>
+                    <input id="upi-utr-input" type="text" inputmode="numeric" maxlength="12"
+                        oninput="this.value=this.value.replace(/[^0-9]/g,''); validateUtrUI();"
+                        placeholder="e.g. 432619845012"
+                        class="boutique-input w-full rounded-xl px-4 py-3 text-base font-mono font-bold tracking-widest text-center">
+                    <p id="utr-hint" class="text-[11px] text-[#6B6056] mt-1.5 text-center">0/12 digits entered</p>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button onclick="backToStep1()" class="w-1/3 py-3 rounded-xl border border-[#D4AF37]/50 text-[#1F1A17] font-bold hover:bg-[#FAF7F2]">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                    </button>
+                    <button id="btn-confirm-order" onclick="confirmOrderAndSend()" class="w-2/3 bg-[#15803D] hover:bg-[#166534] text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Confirm Order & Send Receipt
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             STEP 3: ORDER CONFIRMED SCREEN
+             ===================================================== -->
+        <section id="step-3-section" class="hidden space-y-5">
+            <div class="boutique-card p-6 sm:p-8 text-center space-y-4">
+                <div class="w-16 h-16 rounded-full bg-[#ECFDF5] border-2 border-[#15803D] text-[#15803D] mx-auto flex items-center justify-center text-2xl shadow-sm">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div>
+                    <h2 class="font-serif-brand text-2xl font-bold text-[#1F1A17]">Order Confirmed!</h2>
+                    <p class="text-xs text-[#6B6056] mt-1">Thank you for shopping with <strong id="conf-brand-name">Styligenie Hub</strong>.</p>
+                </div>
+
+                <div class="bg-[#FAF7F2] border border-[#D4AF37]/40 rounded-2xl p-4 text-left text-xs space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-[#6B6056]">Order ID:</span>
+                        <strong id="conf-order-id" class="font-mono text-[#1F1A17]"></strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#6B6056]">UPI Ref (UTR):</span>
+                        <strong id="conf-utr" class="font-mono text-[#1F1A17]"></strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-[#6B6056]">Paid via UPI:</span>
+                        <strong id="conf-paid" class="text-[#15803D]"></strong>
+                    </div>
+                    <div id="conf-cod-row" class="hidden flex justify-between">
+                        <span class="text-[#6B6056]">Balance COD:</span>
+                        <strong id="conf-cod" class="text-[#1F1A17]"></strong>
+                    </div>
+                </div>
+
+                <div class="bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl p-3.5 text-center">
+                    <p class="text-[#15803D] font-extrabold text-xs">
+                        🎉 You Saved <span id="conf-saved">₹0</span> on this boutique order!
+                    </p>
+                </div>
+
+                <div class="space-y-2.5 pt-2">
+                    <button onclick="reopenWhatsAppConfirmation()" class="w-full bg-[#15803D] hover:bg-[#166534] text-white font-bold py-3.5 rounded-xl text-xs shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Open WhatsApp Confirmation Again
+                    </button>
+                    <button onclick="location.reload()" class="w-full border border-[#D4AF37]/50 text-[#1F1A17] hover:bg-[#FAF7F2] font-semibold py-2.5 rounded-xl text-xs">
+                        Place Another Order
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- =========================================================
+         JAVASCRIPT ENGINE (WHITE-LABEL CONFIG + LIVE REEL SYNC)
+         ========================================================= -->
+    <script>
+        /* =========================================================
+           WHITE-LABEL CLIENT CONFIGURATION
+           Edit this single object to deploy for any new boutique client.
+           ========================================================= */
+        const CLIENT_CONFIG = {
+            brandName: 'Styligenie Hub',
+            tagline: 'Boutique & Designer Garments',
+            instagram: '@styligeniehub',
+            upiId: 'styligeniehub@upi',
+            storeWhatsApp: '919848012345', // Include country code (91) without '+'
+            appsScriptUrl: '' // Paste deployed Google Apps Script Web App URL here
+        };
+
+        /* =========================================================
+           FALLBACK DATA (SGHub Inventory Master + Delivery Slabs)
+           Used automatically when appsScriptUrl is empty or offline
+           ========================================================= */
+        const FALLBACK_PRODUCTS = [
+            { displayName: 'Lenin-Shirts-Lacoste-M-Grey', category: 'Shirts', brand: 'Lacoste', size: 'M', colour: 'Grey', mrp: 900, sp: 850, qty: 2, reelCode: 'REEL01' },
+            { displayName: 'Lenin-Shirts-Lacoste-L-Grey', category: 'Shirts', brand: 'Lacoste', size: 'L', colour: 'Grey', mrp: 900, sp: 850, qty: 2, reelCode: 'REEL01' },
+            { displayName: 'Chappal-Foot Wear-Crocs-6-Cream', category: 'Foot Wear', brand: 'Crocs', size: '6', colour: 'Cream', mrp: 850, sp: 600, qty: 1, reelCode: 'REEL01' },
+            { displayName: 'Full Sleeve-T Shirt-House Of Never-M-Green', category: 'T Shirt', brand: 'House Of Never', size: 'M', colour: 'Green', mrp: 950, sp: 900, qty: 1, reelCode: 'REEL02' }
+        ];
+
+        const FALLBACK_SLABS = [
+            { pin: '500034', zone: 'Zone A (Priority Local)', freeAbove: 999, fee: 50, codEligible: true },
+            { pin: '500081', zone: 'Zone A (Priority Local)', freeAbove: 999, fee: 50, codEligible: true },
+            { pin: '500072', zone: 'Zone A (Priority Local)', freeAbove: 999, fee: 50, codEligible: true },
+            { pin: '500001', zone: 'Zone B (Extended City)', freeAbove: 1499, fee: 80, codEligible: true },
+            { pin: '500018', zone: 'Zone B (Extended City)', freeAbove: 1499, fee: 80, codEligible: true }
+        ];
+
+        /* =========================================================
+           APPLICATION STATE
+           ========================================================= */
+        let activeReelCode = '';
+        let products = [];
+        let deliverySlabs = [...FALLBACK_SLABS];
+        let bag = []; // Array of { ...product, orderQty }
+        let calcState = { mrpTotal: 0, spSubtotal: 0, savings: 0, deliveryFee: 0, netTotal: 0, payNow: 0, balanceCod: 0, zone: '', codEligible: false };
+        let lastWhatsAppUrl = '';
+
+        /* =========================================================
+           TOAST & CLIPBOARD UTILITIES (NO alert() USED)
+           ========================================================= */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = type === 'error'
+                ? 'bg-rose-700 text-white'
+                : 'bg-[#1F1A17] text-[#FAF7F2] border border-[#D4AF37]/50';
+            toast.className = `toast-anim pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2 ${styles}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-emerald-400'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function copyMerchantUpi() {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = CLIENT_CONFIG.upiId;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`Copied UPI ID: ${CLIENT_CONFIG.upiId}`);
+            } catch (e) {
+                showToast('Could not copy UPI ID', 'error');
+            }
+        }
+
+        /* =========================================================
+           1. INITIALIZATION & REEL FETCH
+           ========================================================= */
+        async function initOrderPage() {
+            // Apply White-Label Branding
+            document.title = `${CLIENT_CONFIG.brandName} — Express Reel Order & UPI Checkout`;
+            document.getElementById('cfg-brand-name').innerText = CLIENT_CONFIG.brandName;
+            document.getElementById('cfg-tagline').innerText = `${CLIENT_CONFIG.instagram} • ${CLIENT_CONFIG.tagline}`;
+            document.getElementById('conf-brand-name').innerText = CLIENT_CONFIG.brandName;
+            document.getElementById('upi-id-display').innerText = CLIENT_CONFIG.upiId;
+
+            // Read ?reel= query parameter
+            const params = new URLSearchParams(window.location.search);
+            activeReelCode = (params.get('reel') || '').trim().toUpperCase();
+
+            // Show Demo Switcher ONLY when appsScriptUrl is empty
+            if (!CLIENT_CONFIG.appsScriptUrl) {
+                document.getElementById('demo-reel-switcher').classList.remove('hidden');
+                document.getElementById('demo-reel-select').value = activeReelCode;
+            }
+
+            await loadProductsForReel(activeReelCode);
+        }
+
+        function handleDemoReelSwitch(val) {
+            activeReelCode = val;
+            bag = [];
+            loadProductsForReel(activeReelCode);
+        }
+
+        function updateReelBadge() {
+            const badge = document.getElementById('reel-badge');
+            if (activeReelCode) {
+                document.getElementById('reel-badge-text').innerText = `Featured in ${activeReelCode}`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        async function loadProductsForReel(reelCode) {
+            updateReelBadge();
+            const loader = document.getElementById('products-loader');
+            const grid = document.getElementById('products-grid');
+
+            if (CLIENT_CONFIG.appsScriptUrl) {
+                loader.classList.remove('hidden');
+                grid.innerHTML = '';
+                try {
+                    const url = `${CLIENT_CONFIG.appsScriptUrl}?mode=reel&reel=${encodeURIComponent(reelCode)}`;
+                    const res = await fetch(url);
+                    const json = await res.json();
+                    if (json.status === 'ok' && Array.isArray(json.products)) {
+                        products = json.products.map(r => ({
+                            displayName: String(r['Display Name'] || r['Product description'] || '').trim(),
+                            category: String(r['Category'] || 'Garments').trim(),
+                            brand: String(r['Brand'] || CLIENT_CONFIG.brandName).trim(),
+                            size: String(r['Size'] || 'M').trim(),
+                            colour: String(r['Colour'] || '').trim(),
+                            mrp: parseFloat(r['MRP']) || 0,
+                            sp: parseFloat(r['Selling Price']) || parseFloat(r['MRP']) || 0,
+                            qty: parseInt(r['Qty']) || 0,
+                            reelCode: String(r['Reel Code'] || '').trim().toUpperCase()
+                        }));
+                        if (Array.isArray(json.deliverySlabs) && json.deliverySlabs.length > 0) {
+                            deliverySlabs = json.deliverySlabs.map(s => ({
+                                pin: String(s['Pincode'] || s['PIN'] || '').trim(),
+                                zone: String(s['Zone Name'] || s['Zone'] || 'Local Zone').trim(),
+                                freeAbove: parseFloat(s['Free Above Amount'] || s['Free Above']) || 999,
+                                fee: parseFloat(s['Delivery Fee'] || s['Fee']) || 50,
+                                codEligible: String(s['COD Eligible'] || 'Yes').toLowerCase() !== 'no'
+                            }));
+                        }
+                        loader.classList.add('hidden');
+                        renderProducts();
+                        recalculateOrder();
+                        return;
+                    }
+                } catch (err) {
+                    showToast('Live fetch unavailable — showing demo catalog', 'error');
+                }
+                loader.classList.add('hidden');
+            }
+
+            // Fallback Mode
+            products = reelCode
+                ? FALLBACK_PRODUCTS.filter(p => p.reelCode === reelCode)
+                : [...FALLBACK_PRODUCTS];
+            deliverySlabs = [...FALLBACK_SLABS];
+            renderProducts();
+            recalculateOrder();
+        }
+
+        /* =========================================================
+           2. PRODUCT CARDS & MINI ORDER BAG
+           ========================================================= */
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            if (products.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-[#6B6056]">No garments found for this Reel.</div>`;
+                return;
+            }
+
+            grid.innerHTML = products.map((p, idx) => {
+                const inBag = bag.find(b => b.displayName === p.displayName);
+                const saving = Math.max(0, p.mrp - p.sp);
+                const pct = p.mrp > 0 ? Math.round((saving / p.mrp) * 100) : 0;
+                const out = p.qty <= 0;
+
+                return `
+                    <div onclick="${out ? '' : `toggleProductInBag(${idx})`}"
+                        class="boutique-card p-3.5 flex flex-col justify-between ${out ? 'opacity-50 cursor-not-allowed' : 'product-card-hover cursor-pointer'} ${inBag ? 'product-selected' : ''}">
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] gap-1">
+                                <span class="px-2 py-0.5 rounded-md bg-[#F4EDE2] text-[#8C6239] font-semibold">${p.category}</span>
+                                ${saving > 0 ? `<span class="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#15803D] font-bold">Save ₹${saving} (${pct}% OFF)</span>` : ''}
+                            </div>
+                            <h3 class="font-bold text-[#1F1A17] text-xs mt-2.5 leading-snug">${p.displayName}</h3>
+                            <p class="text-[11px] text-[#6B6056] mt-1">${p.brand} • Size <strong>${p.size}</strong> • ${p.colour}</p>
+                            <p class="text-[10px] mt-1 font-semibold ${out ? 'text-rose-600' : (p.qty <= 1 ? 'text-amber-700' : 'text-[#15803D]')}">
+                                ${out ? 'Out of Stock' : `Only ${p.qty} left in stock`}
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-[#F4EDE2] flex justify-between items-center">
+                            <div>
+                                ${p.mrp > p.sp ? `<span class="text-[10px] text-[#6B6056] line-through mr-1">₹${p.mrp}</span>` : ''}
+                                <span class="font-extrabold text-[#1F1A17] text-sm">₹${p.sp}</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${inBag ? 'bg-[#15803D] text-white' : 'bg-[#FAF7F2] border border-[#D4AF37]/50 text-[#8C6239]'}">
+                                ${inBag ? `✓ Added (${inBag.orderQty})` : '+ Select'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderMiniBag();
+        }
+
+        function toggleProductInBag(prodIdx) {
+            const p = products[prodIdx];
+            if (!p || p.qty <= 0) return;
+            const existingIdx = bag.findIndex(b => b.displayName === p.displayName);
+            if (existingIdx > -1) {
+                bag.splice(existingIdx, 1);
+            } else {
+                bag.push({ ...p, orderQty: 1 });
+                showToast(`Added ${p.brand} (${p.size})`);
+            }
+            renderProducts();
+            recalculateOrder();
+        }
+
+        function updateBagQty(bagIdx, delta) {
+            const item = bag[bagIdx];
+            const next = item.orderQty + delta;
+            if (next <= 0) {
+                bag.splice(bagIdx, 1);
+            } else if (next <= item.qty) {
+                item.orderQty = next;
+            } else {
+                showToast(`Only ${item.qty} unit(s) available in stock`, 'error');
+            }
+            renderProducts();
+            recalculateOrder();
+        }
+
+        function clearBag() {
+            bag = [];
+            renderProducts();
+            recalculateOrder();
+        }
+
+        function renderMiniBag() {
+            const box = document.getElementById('mini-bag-box');
+            const list = document.getElementById('mini-bag-items');
+            const totalUnits = bag.reduce((s, b) => s + b.orderQty, 0);
+            document.getElementById('bag-count-pill').innerText = `${totalUnits} Selected`;
+
+            if (bag.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            list.innerHTML = bag.map((b, i) => `
+                <div class="py-2 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-[#1F1A17] truncate">${b.displayName}</p>
+                        <p class="text-[10px] text-[#6B6056]">₹${b.sp} × ${b.orderQty} = <strong class="text-[#1F1A17]">₹${b.sp * b.orderQty}</strong></p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="updateBagQty(${i}, -1)" class="w-7 h-7 rounded-lg bg-white border border-[#D4AF37]/40 font-bold text-[#1F1A17]">-</button>
+                        <span class="w-5 text-center font-bold">${b.orderQty}</span>
+                        <button onclick="updateBagQty(${i}, 1)" class="w-7 h-7 rounded-lg bg-white border border-[#D4AF37]/40 font-bold text-[#1F1A17]">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           3. PINCODE SERVICEABILITY, SLABS & LIVE BILL CALCULATION
+           ========================================================= */
+        function validatePhoneUI() {
+            const ph = document.getElementById('cust-phone').value;
+            const hint = document.getElementById('phone-hint');
+            if (ph.length === 10) {
+                hint.innerText = '✓ Valid 10-digit WhatsApp number';
+                hint.className = 'text-[10px] text-[#15803D] font-semibold mt-1';
+            } else {
+                hint.innerText = `${ph.length}/10 digits required`;
+                hint.className = 'text-[10px] text-amber-700 mt-1';
+            }
+        }
+
+        function recalculateOrder() {
+            const mrpTotal = bag.reduce((s, b) => s + b.mrp * b.orderQty, 0);
+            const spSubtotal = bag.reduce((s, b) => s + b.sp * b.orderQty, 0);
+            const savings = Math.max(0, mrpTotal - spSubtotal);
+
+            const pin = document.getElementById('cust-pin').value.trim();
+            const pinBox = document.getElementById('pin-status-box');
+            const codOpt = document.getElementById('opt-partial-cod');
+            const codNote = document.getElementById('cod-disabled-note');
+            const paySelect = document.getElementById('pay-type');
+
+            let zone = 'Standard Courier';
+            let deliveryFee = 0;
+            let codEligible = false;
+
+            if (pin.length < 6) {
+                pinBox.innerHTML = `<span class="text-[#6B6056]">Enter a 6-digit PIN code to check home delivery eligibility and slabs.</span>`;
+                codEligible = false;
+            } else {
+                const match = deliverySlabs.find(s => s.pin === pin);
+                if (match) {
+                    zone = match.zone;
+                    codEligible = match.codEligible !== false;
+                    if (spSubtotal === 0) {
+                        deliveryFee = 0;
+                        pinBox.innerHTML = `<span class="text-[#15803D] font-bold">✓ Serviceable — ${zone}</span><br><span class="text-[#6B6056]">FREE Home Delivery on orders ₹${match.freeAbove}+ (else ₹${match.fee}). Partial COD available.</span>`;
+                    } else if (spSubtotal >= match.freeAbove) {
+                        deliveryFee = 0;
+                        pinBox.innerHTML = `<span class="text-[#15803D] font-bold">✓ ${zone} — FREE Home Delivery Unlocked!</span><br><span class="text-[#065F46]">Your order qualifies for the ₹${match.freeAbove}+ free delivery slab.</span>`;
+                    } else {
+                        deliveryFee = match.fee;
+                        const needed = match.freeAbove - spSubtotal;
+                        pinBox.innerHTML = `<span class="text-[#8C6239] font-bold">✓ ${zone} — ₹${match.fee} Delivery Fee</span><br><span class="text-[#6B6056]">Add <strong>₹${needed}</strong> more to unlock <strong>FREE Home Delivery</strong>!</span>`;
+                    }
+                } else {
+                    zone = 'Standard Courier (Out-of-Zone)';
+                    deliveryFee = spSubtotal > 0 ? 120 : 0;
+                    codEligible = false;
+                    pinBox.innerHTML = `<span class="text-amber-800 font-bold">Standard Courier Shipping (₹120)</span><br><span class="text-[#6B6056]">Outside local express PINs. Prepaid UPI courier dispatch applies (COD not available).</span>`;
+                }
+            }
+
+            // Enable / Disable Partial COD based on PIN eligibility
+            codOpt.disabled = !codEligible;
+            if (!codEligible) {
+                if (paySelect.value === 'PARTIAL_COD') paySelect.value = 'FULL_UPI';
+                codNote.classList.remove('hidden');
+            } else {
+                codNote.classList.add('hidden');
+            }
+
+            const netTotal = spSubtotal + deliveryFee;
+            let payNow = netTotal;
+            let balanceCod = 0;
+
+            if (paySelect.value === 'PARTIAL_COD' && codEligible && netTotal > 0) {
+                payNow = Math.min(150, netTotal);
+                balanceCod = Math.max(0, netTotal - payNow);
+            }
+
+            calcState = { mrpTotal, spSubtotal, savings, deliveryFee, netTotal, payNow, balanceCod, zone, codEligible };
+
+            // Update Summary DOM
+            document.getElementById('sum-mrp').innerText = `₹${mrpTotal.toFixed(2)}`;
+            document.getElementById('sum-savings').innerText = `- ₹${savings.toFixed(2)}`;
+            document.getElementById('sum-sub').innerText = `₹${spSubtotal.toFixed(2)}`;
+            document.getElementById('sum-del').innerText = deliveryFee === 0 ? 'FREE' : `₹${deliveryFee.toFixed(2)}`;
+            document.getElementById('sum-del').className = deliveryFee === 0 ? 'font-bold text-[#15803D]' : 'font-bold text-amber-700';
+            document.getElementById('sum-total').innerText = `₹${netTotal.toFixed(2)}`;
+            document.getElementById('sum-pay-now').innerText = `₹${payNow.toFixed(2)}`;
+
+            const savBanner = document.getElementById('summary-saving-banner');
+            if (savings > 0) {
+                const pct = Math.round((savings / mrpTotal) * 100);
+                document.getElementById('sum-saving-highlight').innerText = `₹${savings.toFixed(0)} (${pct}% OFF)`;
+                savBanner.classList.remove('hidden');
+            } else {
+                savBanner.classList.add('hidden');
+            }
+
+            const codRow = document.getElementById('sum-cod-row');
+            if (balanceCod > 0) {
+                document.getElementById('sum-cod-bal').innerText = `₹${balanceCod.toFixed(2)}`;
+                codRow.classList.remove('hidden');
+            } else {
+                codRow.classList.add('hidden');
+            }
+        }
+
+        /* =========================================================
+           4. STEP TRANSITIONS & UPI QR / DEEP LINK GENERATION
+           ========================================================= */
+        function setStepper(stepNum) {
+            [1, 2, 3].forEach(n => {
+                const el = document.getElementById(`prog-${n}`);
+                const circle = el.querySelector('span');
+                if (n <= stepNum) {
+                    el.className = 'flex items-center gap-1.5 text-[#1F1A17]';
+                    circle.className = 'w-6 h-6 rounded-full btn-espresso flex items-center justify-center text-[10px] font-bold';
+                } else {
+                    el.className = 'flex items-center gap-1.5 text-[#6B6056]';
+                    circle.className = 'w-6 h-6 rounded-full bg-[#F4EDE2] border border-[#D4AF37]/40 flex items-center justify-center text-[10px] font-bold';
+                }
+            });
+        }
+
+        function proceedToPayment() {
+            if (bag.length === 0) {
+                showToast('Please select at least one garment first', 'error');
+                return;
+            }
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const pin = document.getElementById('cust-pin').value.trim();
+            const addr = document.getElementById('cust-address').value.trim();
+
+            if (!name) { showToast('Please enter your Full Name', 'error'); document.getElementById('cust-name').focus(); return; }
+            if (!/^\d{10}$/.test(phone)) { showToast('Please enter a valid 10-digit WhatsApp number', 'error'); document.getElementById('cust-phone').focus(); return; }
+            if (!/^\d{6}$/.test(pin)) { showToast('Please enter a valid 6-digit delivery PIN code', 'error'); document.getElementById('cust-pin').focus(); return; }
+            if (!addr) { showToast('Please enter your complete delivery address', 'error'); document.getElementById('cust-address').focus(); return; }
+
+            const amtStr = calcState.payNow.toFixed(2);
+            const upiUri = `upi://pay?pa=${encodeURIComponent(CLIENT_CONFIG.upiId)}&pn=${encodeURIComponent(CLIENT_CONFIG.brandName)}&am=${amtStr}&cu=INR&tn=${encodeURIComponent('Order ' + (activeReelCode || 'Boutique'))}`;
+
+            document.getElementById('upi-amount-display').innerText = `₹${amtStr}`;
+            document.getElementById('upi-deep-link').href = upiUri;
+            document.getElementById('upi-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
+
+            document.getElementById('step-1-section').classList.add('hidden');
+            document.getElementById('step-2-section').classList.remove('hidden');
+            setStepper(2);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToStep1() {
+            document.getElementById('step-2-section').classList.add('hidden');
+            document.getElementById('step-1-section').classList.remove('hidden');
+            setStepper(1);
+        }
+
+        function validateUtrUI() {
+            const utr = document.getElementById('upi-utr-input').value;
+            const hint = document.getElementById('utr-hint');
+            if (utr.length === 12) {
+                hint.innerText = '✓ Valid 12-digit UTR entered';
+                hint.className = 'text-[11px] text-[#15803D] font-bold mt-1.5 text-center';
+            } else {
+                hint.innerText = `${utr.length}/12 digits entered`;
+                hint.className = 'text-[11px] text-amber-700 mt-1.5 text-center';
+            }
+        }
+
+        /* =========================================================
+           5. CONFIRM ORDER, SYNC TO GOOGLE SHEET & OPEN WHATSAPP
+           ========================================================= */
+        function confirmOrderAndSend() {
+            const utr = document.getElementById('upi-utr-input').value.trim();
+            if (!/^\d{12}$/.test(utr)) {
+                showToast('Please enter the exact 12-digit UPI Transaction / UTR ID', 'error');
+                document.getElementById('upi-utr-input').focus();
+                return;
+            }
+
+            const orderId = 'SG-ORD-' + Math.floor(10000 + Math.random() * 90000);
+            const timestamp = new Date().toLocaleString('en-IN');
+            const source = activeReelCode ? `Instagram ${activeReelCode}` : 'Instagram Direct Order';
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const pin = document.getElementById('cust-pin').value.trim();
+            const address = document.getElementById('cust-address').value.trim();
+            const payType = document.getElementById('pay-type').value === 'PARTIAL_COD' ? 'Partial UPI + COD' : 'Full UPI';
+
+            const displayNameSummary = bag.map(b => `${b.displayName} (×${b.orderQty})`).join(', ');
+            const sizeSummary = bag.map(b => b.size).join(', ');
+            const totalQty = bag.reduce((s, b) => s + b.orderQty, 0);
+            const adjustments = bag.map(b => ({ displayName: b.displayName, delta: -b.orderQty }));
+
+            // POST to Google Apps Script (if configured)
+            if (CLIENT_CONFIG.appsScriptUrl) {
+                fetch(CLIENT_CONFIG.appsScriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'publicOrder',
+                        tabName: 'Online Order Management',
+                        rowValues: [
+                            orderId,
+                            timestamp,
+                            source,
+                            name,
+                            phone,
+                            displayNameSummary,
+                            sizeSummary,
+                            totalQty,
+                            pin,
+                            calcState.zone,
+                            calcState.spSubtotal,
+                            calcState.deliveryFee,
+                            calcState.netTotal,
+                            payType,
+                            calcState.payNow,
+                            calcState.balanceCod,
+                            utr,
+                            address,
+                            'Payment Pending Verification'
+                        ],
+                        adjustments
+                    })
+                }).catch(() => {});
+            }
+
+            // Build WhatsApp Confirmation Message
+            const itemLines = bag.map(b => `• ${b.displayName} (Size: ${b.size}, Qty: ${b.orderQty}) — ₹${b.sp * b.orderQty}`).join('\n');
+            const waText = `✨ *New Paid Order — ${CLIENT_CONFIG.brandName}* ✨\n\n🧾 *Order ID:* ${orderId}\n📲 *Source:* ${source}\n👤 *Customer:* ${name} (${phone})\n\n*Items Ordered:*\n${itemLines}\n\n📍 *PIN Code:* ${pin} (${calcState.zone})\n🏠 *Address:* ${address}\n\n💰 *Order Total:* ₹${calcState.netTotal.toFixed(2)} (Delivery: ${calcState.deliveryFee === 0 ? 'FREE' : '₹' + calcState.deliveryFee})\n🎉 *Total Savings:* ₹${calcState.savings.toFixed(0)}\n✅ *Paid via UPI:* ₹${calcState.payNow.toFixed(2)}\n🔢 *UPI Ref (UTR):* ${utr}\n${calcState.balanceCod > 0 ? `💵 *Balance COD:* ₹${calcState.balanceCod.toFixed(2)}\n` : ''}\nPlease verify my UTR and confirm dispatch! 💖`;
+
+            lastWhatsAppUrl = `https://api.whatsapp.com/send?phone=${CLIENT_CONFIG.storeWhatsApp}&text=${encodeURIComponent(waText)}`;
+
+            // Populate Step 3 Confirmed Screen
+            document.getElementById('conf-order-id').innerText = orderId;
+            document.getElementById('conf-utr').innerText = utr;
+            document.getElementById('conf-paid').innerText = `₹${calcState.payNow.toFixed(2)}`;
+            document.getElementById('conf-saved').innerText = `₹${calcState.savings.toFixed(0)}`;
+            if (calcState.balanceCod > 0) {
+                document.getElementById('conf-cod').innerText = `₹${calcState.balanceCod.toFixed(2)}`;
+                document.getElementById('conf-cod-row').classList.remove('hidden');
+            } else {
+                document.getElementById('conf-cod-row').classList.add('hidden');
+            }
+
+            document.getElementById('step-2-section').classList.add('hidden');
+            document.getElementById('step-3-section').classList.remove('hidden');
+            setStepper(3);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Open WhatsApp with pre-filled confirmation
+            window.open(lastWhatsAppUrl, '_blank');
+            showToast(`Order ${orderId} confirmed!`);
+        }
+
+        function reopenWhatsAppConfirmation() {
+            if (lastWhatsAppUrl) window.open(lastWhatsAppUrl, '_blank');
+        }
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', initOrderPage);
+    </script>
+</body>
+</html>

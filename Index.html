@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Styligenie Hub — Retail Garment ERP &amp; POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    /* Sidebar collapsed state helpers */
+    #sidebar.is-collapsed { width: 5rem; }
+    #sidebar.is-collapsed .sidebar-label,
+    #sidebar.is-collapsed .sidebar-section,
+    #sidebar.is-collapsed .sidebar-badge,
+    #sidebar.is-collapsed .sidebar-footer-card { display: none; }
+    #sidebar.is-collapsed .sidebar-logout-compact { display: flex; }
+    #sidebar.is-collapsed .nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+    #sidebar.is-collapsed .brand-wrap { justify-content: center; padding-left: 0; padding-right: 0; }
+    #sidebar.is-collapsed #collapse-chevron { transform: rotate(180deg); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Sync Loading Overlay -->
+  <div id="sync-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 px-6 py-5 flex items-center gap-4 max-w-xs w-full">
+      <div class="w-9 h-9 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin shrink-0"></div>
+      <div>
+        <p class="text-sm font-bold text-slate-900">Syncing Live Sheet...</p>
+        <p class="text-xs text-slate-500 mt-0.5">Fetching inventory, bills &amp; customers</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- USER LOGIN SCREEN (ROLE & PIN ACCESS)                              -->
+  <!-- ================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-6 py-6 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight">Styligenie Hub</h1>
+            <p class="text-xs text-indigo-200">Garment ERP &amp; 0% UPI POS Login</p>
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="p-6 space-y-5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Select User Account</label>
+          <div id="login-user-cards" class="grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <div>
+          <label for="login-pin" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Enter 4-Digit PIN</label>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="6" required autocomplete="off" placeholder="••••"
+            class="w-full px-4 py-3 text-center text-lg tracking-[0.5em] font-extrabold rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-mono" />
+          <p id="login-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5 text-center"></p>
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-extrabold shadow-md shadow-indigo-600/20 transition-all">
+          Sign In to Dashboard
+        </button>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+          <span>Default PINs: <strong class="text-slate-700">1234</strong> (Owner) • <strong class="text-slate-700">2222</strong> (Mgr) • <strong class="text-slate-700">1111</strong> (Staff)</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleMobileSidebar(true)" class="hidden fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs lg:hidden"></div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ================================================================== -->
+    <!-- COLLAPSIBLE SIDEBAR (ALL 7 PAGES)                                  -->
+    <!-- ================================================================== -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800/80 transform -translate-x-full lg:translate-x-0 transition-all duration-300 ease-in-out">
+
+      <!-- Brand & Collapse Toggle -->
+      <div class="brand-wrap flex items-center justify-between gap-2 px-4 py-4 border-b border-slate-800/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <div class="sidebar-label min-w-0">
+            <h1 class="text-sm font-extrabold text-white tracking-tight truncate">Styligenie Hub</h1>
+            <p class="text-[11px] text-slate-400 truncate">Garment ERP &amp; 0% UPI POS</p>
+          </div>
+        </div>
+
+        <!-- Desktop Hide / Unhide Sidebar Button -->
+        <button onclick="toggleSidebar()" title="Hide / Unhide Sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-all shrink-0">
+          <svg id="collapse-chevron" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <!-- Mobile Close Button -->
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation List -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <p class="sidebar-section px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">Storefront</p>
+
+        <button id="nav-billing" onclick="switchTab('billing')" title="POS &amp; Live Billing"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/25">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            <span class="sidebar-label truncate">Billing (POS)</span>
+          </span>
+        </button>
+
+        <button id="nav-sales" onclick="switchTab('sales')" title="Sales &amp; Cx History"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="sidebar-label truncate">Sales &amp; Cx History</span>
+          </span>
+          <span id="badge-sales-count" class="sidebar-badge px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-indigo-300 tabular-nums">0</span>
+        </button>
+
+        <button id="nav-expenses" onclick="switchTab('expenses')" title="Day-to-Day Expenses"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span class="sidebar-label truncate">Day-to-Day Expenses</span>
+          </span>
+        </button>
+
+        <button id="nav-campaigns" onclick="switchTab('campaigns')" title="WhatsApp Campaigns"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span class="sidebar-label truncate">WhatsApp Campaigns</span>
+          </span>
+        </button>
+
+        <p class="sidebar-section px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">Operations</p>
+
+        <button id="nav-inventory" onclick="switchTab('inventory')" title="Inventory Master"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span class="sidebar-label truncate">Inventory Master</span>
+          </span>
+          <span id="badge-inv-count" class="sidebar-badge px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-indigo-300 tabular-nums">0</span>
+        </button>
+
+        <button id="nav-grn" onclick="switchTab('grn')" title="Inward &amp; GRN"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span class="sidebar-label truncate">Inward &amp; GRN</span>
+          </span>
+        </button>
+
+        <button id="nav-analytics" onclick="switchTab('analytics')" title="Executive Analytics"
+          class="nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span class="sidebar-label truncate">Analytics</span>
+          </span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer Status -->
+      <div class="sidebar-footer-card p-3 border-t border-slate-800/80 space-y-2.5">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+          <div class="flex items-center gap-2 text-emerald-400 text-[11px] font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Zero-Commission UPI Ready
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">Synced with <span class="text-slate-200 font-semibold">SGHub Inventory Master</span>, <span class="text-slate-200 font-semibold">Billing</span> &amp; <span class="text-slate-200 font-semibold">Customer Tracker</span>.</p>
+        </div>
+
+        <!-- Logged-in User & Logout Control -->
+        <div class="rounded-xl bg-slate-900 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Logged in as</p>
+            <p id="sidebar-user-name" class="text-xs font-extrabold text-white truncate">Store Owner</p>
+            <span id="sidebar-user-role" class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[9px] font-bold uppercase">Admin</span>
+          </div>
+          <button onclick="handleLogout()" title="Switch User / Logout"
+            class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-all shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Logout Button (Visible when Sidebar is Collapsed) -->
+      <div class="sidebar-logout-compact hidden p-3 border-t border-slate-800/80 justify-center">
+        <button onclick="handleLogout()" title="Switch User / Logout"
+          class="w-10 h-10 rounded-xl bg-slate-900 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-800 flex items-center justify-center transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================================================================== -->
+    <!-- MAIN CONTENT WRAPPER                                               -->
+    <!-- ================================================================== -->
+    <main id="main-content" class="flex-1 lg:pl-64 min-w-0 transition-all duration-300 ease-in-out">
+
+      <!-- Mobile Top Bar -->
+      <header class="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="toggleMobileSidebar(false)" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <span class="text-sm font-extrabold text-slate-900 truncate">Styligenie Hub</span>
+        </div>
+        <button onclick="syncWithGoogleSheets()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Sync
+        </button>
+      </header>
+
+      <!-- Desktop Top Header Bar -->
+      <div class="hidden lg:flex items-center justify-between gap-4 sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-8 py-4">
+        <div class="min-w-0">
+          <h2 id="page-title" class="text-xl font-extrabold text-slate-900 tracking-tight truncate">POS &amp; Live Billing</h2>
+          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">Fast garment lookup by Display Name, Brand, Size, Colour or Reel Code with live tile quantities.</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span id="sync-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            Connecting to Sheet...
+          </span>
+          <button onclick="syncWithGoogleSheets()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all">
+            <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sync Now
+          </button>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 1: BILLING (POS)                                               -->
+      <!-- ================================================================== -->
+      <section id="tab-billing" class="p-4 sm:p-6 lg:p-8">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+          <!-- Left Column: Search + Product Catalog -->
+          <div class="xl:col-span-8 space-y-5">
+            <!-- Search & Filters Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+              <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                <div class="relative flex-1">
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input id="pos-search-input" type="text" placeholder="Search Display Name, Brand, Size (e.g. L, 32), Colour, or Reel Code..."
+                    class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+                  <button id="pos-search-clear" onclick="clearPosSearch()" title="Clear search"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Show Out-of-Stock Toggle (Defaulted to checked so 0-stock items never silently vanish) -->
+                <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer select-none shrink-0">
+                  <input id="pos-show-oos" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-700">Show Out-of-Stock</span>
+                </label>
+              </div>
+
+              <!-- Category Pills + Match Counter -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div id="pos-category-pills" class="flex flex-wrap gap-1.5"></div>
+                <p id="pos-result-count" class="text-xs font-semibold text-slate-500 tabular-nums">Showing 0 items</p>
+              </div>
+            </div>
+
+            <!-- Product Tiles Grid -->
+            <div id="pos-product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Right Column: Live Customer Invoice / Cart -->
+          <div class="xl:col-span-4 xl:sticky xl:top-24">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Customer Invoice</h3>
+                  <p id="cart-item-summary" class="text-[11px] text-slate-500 mt-0.5">0 items selected</p>
+                </div>
+                <button onclick="clearCart()" class="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline">Clear</button>
+              </div>
+
+              <div class="p-5 space-y-4">
+                <!-- Customer Details -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Customer Mobile</label>
+                    <input id="pos-cust-mobile" type="tel" maxlength="12" placeholder="10-digit WhatsApp"
+                      class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Customer Name</label>
+                    <input id="pos-cust-name" type="text" placeholder="Walk-in Customer"
+                      class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+                  </div>
+                </div>
+
+                <!-- Cart Items List -->
+                <div id="pos-cart-items" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200/80 rounded-xl bg-slate-50/40">
+                  <div class="py-8 text-center text-xs text-slate-400">Tap any product tile to add to bill.</div>
+                </div>
+
+                <!-- Savings Banner -->
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-800">Total Customer Saving</span>
+                  <span id="cart-total-saving" class="text-xs font-extrabold text-emerald-700 tabular-nums">₹0 (0% OFF)</span>
+                </div>
+
+                <!-- Totals Breakdown -->
+                <div class="space-y-2 text-xs tabular-nums">
+                  <div class="flex justify-between text-slate-500">
+                    <span>Total MRP</span>
+                    <span id="cart-total-mrp" class="font-semibold">₹0</span>
+                  </div>
+                  <div class="flex justify-between text-emerald-600">
+                    <span>MRP vs SP Saving</span>
+                    <span id="cart-mrp-saving" class="font-semibold">- ₹0</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-600 font-medium">Extra Bill Discount (₹)</span>
+                    <input id="pos-extra-discount" type="number" min="0" value="0"
+                      class="w-24 px-2.5 py-1.5 text-right text-xs font-bold rounded-lg border border-slate-300 focus:border-indigo-500 outline-none" />
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-600 font-medium">Payment Mode</span>
+                    <select id="pos-payment-mode" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:border-indigo-500 outline-none">
+                      <option value="Direct UPI">Direct UPI (0%)</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Card">Card</option>
+                      <option value="Split">Split (UPI + Cash)</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-600 font-medium">Order Source</span>
+                    <select id="pos-order-source" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:border-indigo-500 outline-none">
+                      <option value="Walk-in POS">Walk-in POS</option>
+                      <option value="Instagram Reel DM">Instagram Reel DM</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Net Payable + Checkout CTA -->
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+                  <span class="text-sm font-extrabold text-slate-900">Net Payable</span>
+                  <span id="cart-net-payable" class="text-xl font-extrabold text-indigo-600 tabular-nums">₹0</span>
+                </div>
+
+                <button id="pos-checkout-btn" onclick="completeSale()"
+                  class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-extrabold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Generate Invoice &amp; Sync Sheet
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 2: COMPLETE INVENTORY MASTER                                   -->
+      <!-- ================================================================== -->
+      <section id="tab-inventory" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total SKUs</p>
+            <p id="inv-kpi-skus" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">SGHub Inventory Master</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Units</p>
+            <p id="inv-kpi-units" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pieces in stock</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Low Stock (&le;5)</p>
+            <p id="inv-kpi-low" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            <p class="text-[11px] text-amber-600/80 mt-0.5">Needs reorder</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Out of Stock</p>
+            <p id="inv-kpi-oos" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+            <p class="text-[11px] text-rose-500/80 mt-0.5">0 units available</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm col-span-2 lg:col-span-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Stock Value</p>
+            <p id="inv-kpi-value" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">At selling price</p>
+          </div>
+        </div>
+
+        <!-- Filters & CSV Download Toolbar -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="inv-search-input" type="text" placeholder="Filter by Display Name, Brand, Size, Colour, Reel Code..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-indigo-500 outline-none" />
+          </div>
+          <select id="inv-cat-filter" class="px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none">
+            <option value="All">All Categories</option>
+          </select>
+          <select id="inv-status-filter" class="px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none">
+            <option value="All">All Stock Status</option>
+            <option value="In Stock">In Stock (&gt;5)</option>
+            <option value="Low Stock">Low Stock (1–5)</option>
+            <option value="Out of Stock">Out of Stock (0)</option>
+          </select>
+          <button onclick="downloadInventoryCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download CSV
+          </button>
+        </div>
+
+        <!-- Complete Inventory Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">Complete Inventory (SGHub Inventory Master)</h3>
+            <span id="inv-table-count" class="text-xs font-semibold text-slate-500 tabular-nums">Showing 0 of 0 SKUs</span>
+          </div>
+          <div class="overflow-x-auto max-h-[65vh] overflow-y-auto">
+            <table class="w-full text-left border-collapse min-w-[960px] tabular-nums">
+              <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="py-3 px-4">Display Name</th>
+                  <th class="py-3 px-4">Category / Sub</th>
+                  <th class="py-3 px-4">Brand</th>
+                  <th class="py-3 px-4">Size / Colour</th>
+                  <th class="py-3 px-4 text-right">MRP</th>
+                  <th class="py-3 px-4 text-right">Selling Price</th>
+                  <th class="py-3 px-4 text-center">Qty</th>
+                  <th class="py-3 px-4">Reel Code</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Quick Stock</th>
+                </tr>
+              </thead>
+              <tbody id="inv-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 3: SALES REGISTER & CX SALES HISTORY                           -->
+      <!-- ================================================================== -->
+      <section id="tab-sales" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <!-- Sub-view Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+            <button id="sales-sub-register" onclick="switchSalesSubView('register')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">Sales Register</button>
+            <button id="sales-sub-customers" onclick="switchSalesSubView('customers')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">Customer (Cx) Sales History</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="downloadSalesCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download Sales CSV
+            </button>
+            <button onclick="downloadCustomersCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all">
+              Export All Cx CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW A: SALES REGISTER -->
+        <div id="sales-view-register" class="space-y-5">
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-500">Filtered Revenue</p>
+              <p id="sr-kpi-revenue" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-500">Total Bills</p>
+              <p id="sr-kpi-orders" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-500">Units Sold</p>
+              <p id="sr-kpi-units" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase text-slate-500">Avg. Order Value</p>
+              <p id="sr-kpi-aov" class="text-2xl font-extrabold text-slate-900 mt-1">₹0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm col-span-2 lg:col-span-1">
+              <p class="text-[11px] font-bold uppercase text-slate-500">Customer Savings</p>
+              <p id="sr-kpi-savings" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</p>
+            </div>
+          </div>
+
+          <!-- Sales Register Filters -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+            <div class="flex flex-col lg:flex-row gap-3">
+              <input id="sr-search" type="text" placeholder="Search Invoice ID, Customer Name, Mobile, Items, or UTR..."
+                class="flex-1 px-4 py-2 text-xs rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-indigo-500 outline-none" />
+              <select id="sr-source" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                <option value="All">All Sources</option>
+                <option value="Walk-in POS">Walk-in POS</option>
+                <option value="Reel">Instagram Reel DM / Online</option>
+              </select>
+              <select id="sr-payment" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                <option value="All">All Payment Modes</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="COD">COD</option>
+              </select>
+              <input id="sr-from-date" type="date" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none" />
+              <input id="sr-to-date" type="date" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none" />
+              <button onclick="resetSalesFilters()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Reset</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button id="sr-preset-all" onclick="setSalesDatePreset('all')" class="sr-preset-btn px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">All Time</button>
+                <button id="sr-preset-today" onclick="setSalesDatePreset('today')" class="sr-preset-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">Today</button>
+                <button id="sr-preset-7d" onclick="setSalesDatePreset('7d')" class="sr-preset-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">Last 7 Days</button>
+                <button id="sr-preset-30d" onclick="setSalesDatePreset('30d')" class="sr-preset-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">Last 30 Days</button>
+              </div>
+              <span id="sr-table-count" class="text-xs font-semibold text-slate-500">Showing 0 records</span>
+            </div>
+          </div>
+
+          <!-- Sales Register Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+              <table class="w-full text-left border-collapse min-w-[960px] tabular-nums">
+                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th class="py-3 px-4">Invoice / Order ID</th>
+                    <th class="py-3 px-4">Date &amp; Time</th>
+                    <th class="py-3 px-4">Source</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Items Summary</th>
+                    <th class="py-3 px-3 text-center">Qty</th>
+                    <th class="py-3 px-4 text-right">Net Payable</th>
+                    <th class="py-3 px-4 text-right">Saving</th>
+                    <th class="py-3 px-4">Payment</th>
+                    <th class="py-3 px-4 text-right">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="sr-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B: SEARCHABLE CUSTOMER (CX) SALES HISTORY -->
+        <div id="sales-view-customers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Searchable Customer List -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 space-y-2.5 bg-slate-50/70">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Customer Directory</h3>
+                <span id="cx-list-count" class="text-xs font-semibold text-slate-500">0 found</span>
+              </div>
+              <input id="cx-search-input" type="text" placeholder="Search Name, Mobile, or Category..."
+                class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none" />
+              <select id="cx-segment-filter" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                <option value="All">All Segments (VIP &amp; Regular)</option>
+                <option value="VIP">VIP Customers</option>
+                <option value="Regular">Regular Customers</option>
+              </select>
+            </div>
+            <div id="cx-list-container" class="divide-y divide-slate-100 max-h-[62vh] overflow-y-auto"></div>
+          </div>
+
+          <!-- Right: Customer Detail & Purchase History -->
+          <div id="cx-detail-panel" class="lg:col-span-8 space-y-5"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 4: DAY-TO-DAY EXPENSES                                         -->
+      <!-- ================================================================== -->
+      <section id="tab-expenses" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Today's Expenses</p>
+            <p id="exp-kpi-today" class="text-2xl font-extrabold text-rose-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">This Month</p>
+            <p id="exp-kpi-month" class="text-2xl font-extrabold text-slate-900 mt-1">₹0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Total Logged</p>
+            <p id="exp-kpi-total" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Add Expense Form -->
+          <form onsubmit="handleAddExpense(event)" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
+            <h3 class="text-sm font-extrabold text-slate-900">Log Store Expense</h3>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Date</label>
+              <input id="exp-date" type="date" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
+              <select id="exp-category" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                <option value="Packaging &amp; Courier">Packaging &amp; Courier</option>
+                <option value="Store Tea / Snacks">Store Tea / Snacks</option>
+                <option value="Electricity / Rent">Electricity / Rent</option>
+                <option value="Staff &amp; Transport">Staff &amp; Transport</option>
+                <option value="Marketing / Reels">Marketing / Reels</option>
+                <option value="Miscellaneous">Miscellaneous</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Description</label>
+              <input id="exp-desc" type="text" required placeholder="e.g. Polybags, DTDC courier, store tea"
+                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Amount (₹)</label>
+                <input id="exp-amount" type="number" min="1" required placeholder="0"
+                  class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Paid Via</label>
+                <select id="exp-mode" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank">Bank</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all">
+              Save Expense
+            </button>
+          </form>
+
+          <!-- Expense Ledger -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900">Expense Ledger</h3>
+              <button onclick="downloadExpensesCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download CSV</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[560px] tabular-nums">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Category</th>
+                    <th class="py-3 px-4">Description</th>
+                    <th class="py-3 px-4">Mode</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="exp-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 5: WHATSAPP CAMPAIGNS                                          -->
+      <!-- ================================================================== -->
+      <section id="tab-campaigns" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Campaign Composer -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
+            <h3 class="text-sm font-extrabold text-slate-900">WhatsApp Broadcast Composer</h3>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Target Audience</label>
+              <select id="camp-segment" onchange="renderCampaigns()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white outline-none">
+                <option value="All">All Customers</option>
+                <option value="VIP">VIP Customers Only</option>
+                <option value="Regular">Regular Customers</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyCampaignPreset('new')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">New Arrivals</button>
+              <button onclick="applyCampaignPreset('vip')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold">VIP 10% Off</button>
+              <button onclick="applyCampaignPreset('reel')" class="px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 text-[11px] font-bold">Reel Drop Alert</button>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Message Template (use <code class="text-indigo-600">{name}</code>)</label>
+              <textarea id="camp-template" rows="5" oninput="renderCampaigns()" class="w-full p-3 text-xs rounded-xl border border-slate-300 focus:border-indigo-500 outline-none leading-relaxed">Hi {name}! 👋 Fresh Linen Shirts &amp; Premium Denim just dropped at Styligenie Hub. Reply REEL to grab your size before stock runs out! 🛍️</textarea>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+              <p class="text-[10px] font-bold uppercase text-emerald-700 mb-1">Live Message Preview</p>
+              <p id="camp-preview" class="text-xs text-slate-800 whitespace-pre-line leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Audience List -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Eligible Customers</h3>
+              <span id="camp-count" class="text-xs font-semibold text-slate-500">0 contacts</span>
+            </div>
+            <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+              <table class="w-full text-left border-collapse min-w-[520px] tabular-nums">
+                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Segment</th>
+                    <th class="py-3 px-4 text-right">Lifetime Spend</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="camp-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 6: INWARD & GRN                                                -->
+      <!-- ================================================================== -->
+      <section id="tab-grn" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- GRN Entry Form -->
+          <form onsubmit="handleAddGRN(event)" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3.5">
+            <h3 class="text-sm font-extrabold text-slate-900">New Stock Inward (GRN)</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
+                <input id="grn-category" type="text" required value="Shirts" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Brand</label>
+                <input id="grn-brand" type="text" required placeholder="e.g. Lacoste" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Display Name</label>
+              <input id="grn-name" type="text" required placeholder="e.g. Linen-Shirt-Lacoste-L-White" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Size</label>
+                <input id="grn-size" type="text" required placeholder="L" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Colour</label>
+                <input id="grn-colour" type="text" required placeholder="White" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Inward Qty</label>
+                <input id="grn-qty" type="number" min="1" required value="5" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Cost Price (₹)</label>
+                <input id="grn-cost" type="number" min="1" required placeholder="480" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">MRP (₹)</label>
+                <input id="grn-mrp" type="number" min="1" required placeholder="999" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Selling Price (₹)</label>
+                <input id="grn-sp" type="number" min="1" required placeholder="850" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Supplier</label>
+                <input id="grn-supplier" type="text" placeholder="Wholesale Vendor" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Reel Code (Optional)</label>
+                <input id="grn-reel" type="text" placeholder="e.g. RL-204" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition-all">
+              Add to Inventory &amp; Log GRN
+            </button>
+          </form>
+
+          <!-- GRN History Table -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">GRN Inward History</h3>
+              <button onclick="downloadGRNCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Download CSV</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[580px] tabular-nums">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Display Name</th>
+                    <th class="py-3 px-4">Supplier</th>
+                    <th class="py-3 px-4 text-center">Qty</th>
+                    <th class="py-3 px-4 text-right">Cost</th>
+                    <th class="py-3 px-4 text-right">Selling Price</th>
+                  </tr>
+                </thead>
+                <tbody id="grn-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 7: IMPROVED ANALYTICS DASHBOARD                                -->
+      <!-- ================================================================== -->
+      <section id="tab-analytics" class="hidden p-4 sm:p-6 lg:p-8 space-y-6">
+        <!-- Timeframe Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Performance Overview</h3>
+            <p class="text-xs text-slate-500">Live revenue, estimated gross profit, channel mix &amp; low-stock alerts.</p>
+          </div>
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+            <button id="tf-today" onclick="setAnalyticsTimeframe('today')" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Today</button>
+            <button id="tf-7d" onclick="setAnalyticsTimeframe('7d')" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Last 7 Days</button>
+            <button id="tf-30d" onclick="setAnalyticsTimeframe('30d')" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Last 30 Days</button>
+            <button id="tf-all" onclick="setAnalyticsTimeframe('all')" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">All Time</button>
+          </div>
+        </div>
+
+        <!-- 5 KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Total Revenue</p>
+            <p id="kpi-revenue" class="text-2xl font-extrabold text-indigo-600 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Net collected</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Est. Gross Profit</p>
+            <p id="kpi-profit" class="text-2xl font-extrabold text-emerald-600 mt-1">₹0</p>
+            <p id="kpi-margin" class="text-[11px] font-semibold text-emerald-600 mt-0.5">0% Gross Margin</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Total Orders</p>
+            <p id="kpi-orders" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">POS + Reel DM</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Avg. Order Value</p>
+            <p id="kpi-aov" class="text-2xl font-extrabold text-slate-900 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Per completed bill</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm col-span-2 lg:col-span-1">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Low Stock SKUs</p>
+            <p id="kpi-low-stock" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            <p class="text-[11px] text-amber-600/80 mt-0.5">Qty &le; 5 pieces</p>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+            <h4 class="text-sm font-extrabold text-slate-900 mb-4">Revenue vs Est. Gross Profit</h4>
+            <div class="h-64"><canvas id="chart-revenue-profit"></canvas></div>
+          </div>
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+            <h4 class="text-sm font-extrabold text-slate-900 mb-4">Sales by Category</h4>
+            <div class="h-64"><canvas id="chart-category"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: Channel & Payment Mix -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h4 class="text-sm font-extrabold text-slate-900">Channel &amp; Payment Split (Walk-in POS vs Reel DM • 0% UPI vs Cash)</h4>
+            <div id="channel-summary-pills" class="flex flex-wrap gap-2 text-[11px] font-bold tabular-nums"></div>
+          </div>
+          <div class="h-52"><canvas id="chart-channel-payment"></canvas></div>
+        </div>
+
+        <!-- Bottom Tables: Top SKUs + Low Stock Alerts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h4 class="text-sm font-extrabold text-slate-900">Top-Selling SKUs</h4>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse tabular-nums">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-2.5 px-4">Item</th>
+                    <th class="py-2.5 px-4 text-center">Units</th>
+                    <th class="py-2.5 px-4 text-right">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody id="analytics-top-skus" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-slate-900">Low Stock &amp; Reorder Alerts</h4>
+              <span id="reorder-alert-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">0 Alerts</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse tabular-nums">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-2.5 px-4">Item</th>
+                    <th class="py-2.5 px-4 text-center">Stock</th>
+                    <th class="py-2.5 px-4">Status</th>
+                    <th class="py-2.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="analytics-low-stock" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- INVOICE / WHATSAPP RECEIPT MODAL                                     -->
+  <!-- ==================================================================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Invoice Receipt</h3>
+          <p id="modal-order-id" class="text-[11px] font-mono text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-2">
+          <span id="modal-source-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Walk-in POS</span>
+          <span id="modal-payment-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Direct UPI</span>
+        </div>
+        <pre id="modal-wa-preview" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto"></pre>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="copyWhatsAppInvoice()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all">Copy Text</button>
+          <a id="modal-wa-link" onclick="markWhatsappSent()" target="_blank" rel="noopener noreferrer"
+            class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center transition-all">WhatsApp Share</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- APPLICATION LOGIC                                                    -->
+  <!-- ==================================================================== -->
+  <script>
+    /**
+     * 1. LIVE GOOGLE APPS SCRIPT DEPLOYMENT URL & USER ACCOUNTS
+     */
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtjMiF4TNYAb1jLlxvp4PuQgjkTyzDNwT3m9LvtXWPU9M8UAD2O9LRi3EupgeRL0s/exec";
+
+    // Customize staff names, PINs, and allowed pages here
+    const USERS = [
+      {
+        id: 'owner',
+        name: 'Store Owner',
+        role: 'Admin',
+        pin: '1234',
+        desc: 'Full access to POS, Inventory, GRN, Campaigns & Analytics',
+        allowedTabs: ['billing', 'sales', 'expenses', 'campaigns', 'inventory', 'grn', 'analytics']
+      },
+      {
+        id: 'manager',
+        name: 'Store Manager',
+        role: 'Manager',
+        pin: '2222',
+        desc: 'POS, Sales History, Expenses, Inventory & Inward GRN',
+        allowedTabs: ['billing', 'sales', 'expenses', 'inventory', 'grn']
+      },
+      {
+        id: 'cashier',
+        name: 'Billing Staff',
+        role: 'Cashier',
+        pin: '1111',
+        desc: 'POS Billing, Sales History & Daily Expenses only',
+        allowedTabs: ['billing', 'sales', 'expenses']
+      }
+    ];
+
+    /**
+     * 2. HELPER UTILITIES
+     */
+    function safeStr(v) {
+      return v === null || v === undefined ? '' : String(v).trim();
+    }
+
+    function safeNum(v) {
+      const n = Number(String(v === null || v === undefined ? '' : v).replace(/,/g, '').replace(/%/g, '').trim());
+      return isNaN(n) ? 0 : n;
+    }
+
+    function escapeHtml(str) {
+      return safeStr(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatINR(amount) {
+      return '₹' + Math.round(safeNum(amount)).toLocaleString('en-IN');
+    }
+
+    function daysAgoISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function parseSheetDateToISO(raw) {
+      const s = safeStr(raw);
+      if (!s) return daysAgoISO(0);
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) {
+        const dd = m[1].padStart(2, '0');
+        const mm = m[2].padStart(2, '0');
+        return `${m[3]}-${mm}-${dd}`;
+      }
+      return daysAgoISO(0);
+    }
+
+    function getStockStatus(qty) {
+      const q = safeNum(qty);
+      if (q <= 0) return 'Out of Stock';
+      if (q <= 5) return 'Low Stock';
+      return 'In Stock';
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function triggerCSVDownload(filename, headers, rows) {
+      const esc = val => `"${String(val === null || val === undefined ? '' : val).replace(/"/g, '""')}"`;
+      const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`, 'success');
+    }
+
+    function safeRun(label, fn) {
+      try {
+        fn();
+      } catch (err) {
+        console.error(`[${label}]`, err);
+      }
+    }
+
+    /**
+     * 3. FALLBACK DEMO DATA (Used only if offline or live sheet unreachable)
+     */
+    const DEMO_INVENTORY = [
+      { id: 1, rowIndex: 2, purchaseDate: '01/12/2026', category: 'Shirts', subCategory: 'Linen', displayName: 'Linen-Shirts-Lacoste-M-Grey', brand: 'Lacoste', size: 'M', colour: 'Grey', supplier: 'Surat Textiles', mrp: 900, discount: '6%', sellingPrice: 850, costPrice: 500, qty: 4, reelCode: '8901001' },
+      { id: 2, rowIndex: 3, purchaseDate: '01/12/2026', category: 'Shirts', subCategory: 'Linen', displayName: 'Linen-Shirts-Lacoste-L-Grey', brand: 'Lacoste', size: 'L', colour: 'Grey', supplier: 'Surat Textiles', mrp: 900, discount: '6%', sellingPrice: 850, costPrice: 500, qty: 2, reelCode: '8901002' },
+      { id: 3, rowIndex: 4, purchaseDate: '02/12/2026', category: 'Shirts', subCategory: 'Plain', displayName: 'Plain-Shirts-RL Polo-XL-Black', brand: 'R L Polo', size: 'XL', colour: 'Black', supplier: 'Mumbai Hub', mrp: 800, discount: '6%', sellingPrice: 750, costPrice: 440, qty: 9, reelCode: 'RL-104' },
+      { id: 4, rowIndex: 5, purchaseDate: '03/12/2026', category: 'Denim', subCategory: 'Slim Fit', displayName: 'Denim-Jeans-Levis-32-Indigo', brand: 'Levis', size: '32', colour: 'Indigo', supplier: 'Ahmedabad Mills', mrp: 1599, discount: '12%', sellingPrice: 1399, costPrice: 820, qty: 0, reelCode: 'SG-DNM-502' },
+      { id: 5, rowIndex: 6, purchaseDate: '04/12/2026', category: 'Co-ords', subCategory: 'Summer', displayName: 'Coord-Set-Zara-M-Olive', brand: 'Zara', size: 'M', colour: 'Olive', supplier: 'Delhi Apparels', mrp: 1499, discount: '13%', sellingPrice: 1299, costPrice: 740, qty: 0, reelCode: 'SG-CRD-203' },
+      { id: 6, rowIndex: 7, purchaseDate: '05/12/2026', category: 'T-Shirts', subCategory: 'Oversized', displayName: 'Oversized-Tee-Gant-L-White', brand: 'Gant', size: 'L', colour: 'White', supplier: 'Tirupur Knits', mrp: 799, discount: '12%', sellingPrice: 699, costPrice: 380, qty: 12, reelCode: '8901006' }
+    ];
+
+    const DEMO_SALES = [
+      { id: 'SGH-841205', dateTime: '08/12/2026, 2:15:00 PM', dateISO: daysAgoISO(0), source: 'Walk-in POS', customerName: 'Satish Kumar', customerMobile: '9533678385', itemsSummary: 'Linen-Shirts-Lacoste-M-Grey (x2)', totalQty: 2, totalMrp: 1800, totalSaving: 100, netPayable: 1700, estCost: 1000, paymentMode: 'Direct UPI', utr: '', cashierOrStatus: 'Store Owner', category: 'Shirts' },
+      { id: 'SGH-ONL-55210', dateTime: '07/12/2026, 6:40:00 PM', dateISO: daysAgoISO(1), source: 'Instagram Reel DM', customerName: 'Ananya Reddy', customerMobile: '9848012345', itemsSummary: 'Oversized-Tee-Gant-L-White (x2)', totalQty: 2, totalMrp: 1598, totalSaving: 200, netPayable: 1398, estCost: 760, paymentMode: 'Direct UPI', utr: '434219882104', cashierOrStatus: 'Confirmed', category: 'T-Shirts' }
+    ];
+
+    /**
+     * 4. GLOBAL APPLICATION STATE
+     */
+    const state = {
+      activeTab: 'billing',
+      currentUser: null,
+      selectedLoginUserId: 'owner',
+      sidebarCollapsed: false,
+      isLiveSynced: false,
+      inventory: [...DEMO_INVENTORY],
+      sales: [...DEMO_SALES],
+      customers: [],
+      expenses: [
+        { date: daysAgoISO(0), category: 'Packaging & Courier', description: '50x Shipping Polybags', mode: 'UPI', amount: 350 },
+        { date: daysAgoISO(1), category: 'Store Tea / Snacks', description: 'Staff refreshments', mode: 'Cash', amount: 180 }
+      ],
+      grnHistory: [
+        { date: daysAgoISO(1), displayName: 'Linen-Shirts-Lacoste-M-Grey', supplier: 'Surat Textiles', qty: 10, costPrice: 500, sellingPrice: 850 }
+      ],
+      campaignSent: new Set(),
+      cart: [],
+      pos: { search: '', category: 'All', showOutOfStock: true },
+      inv: { search: '', category: 'All', status: 'All' },
+      salesView: { subView: 'register', search: '', source: 'All', payment: 'All', fromDate: '', toDate: '', preset: 'all' },
+      cx: { search: '', segment: 'All', selectedMobile: '' },
+      analytics: { timeframe: 'all' },
+      lastInvoiceText: '',
+      lastInvoiceId: ''
+    };
+
+    const charts = { revenueProfit: null, category: null, channelPayment: null };
+
+    /**
+     * 5. LIVE GOOGLE SHEETS SYNC (doGet & doPost)
+     */
+    async function syncWithGoogleSheets() {
+      const overlay = document.getElementById('sync-overlay');
+      const pill = document.getElementById('sync-status-pill');
+      const icon = document.getElementById('sync-icon');
+
+      if (overlay) overlay.classList.remove('hidden');
+      if (icon) icon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch(SCRIPT_URL + '?t=' + Date.now(), { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.status !== 'ok') throw new Error(data.message || 'Apps Script returned error');
+
+        // 1. Normalize Inventory
+        if (Array.isArray(data.inventory)) {
+          state.inventory = data.inventory.map((item, idx) => ({
+            id: idx + 1,
+            rowIndex: safeNum(item.rowIndex) || (idx + 2),
+            purchaseDate: safeStr(item.purchaseDate),
+            category: safeStr(item.category) || 'Garments',
+            subCategory: safeStr(item.subCategory),
+            displayName: safeStr(item.displayName),
+            brand: safeStr(item.brand),
+            size: safeStr(item.size),
+            colour: safeStr(item.colour),
+            supplier: safeStr(item.supplier),
+            mrp: safeNum(item.mrp),
+            discount: safeStr(item.discount),
+            sellingPrice: safeNum(item.sellingPrice),
+            costPrice: safeNum(item.costPrice) || Math.round(safeNum(item.sellingPrice) * 0.6),
+            qty: safeNum(item.qty),
+            reelCode: safeStr(item.reelCode)
+          }));
+        }
+
+        // 2. Normalize Bills & Online Orders into unified Sales Register
+        const combinedSales = [];
+        if (Array.isArray(data.bills)) {
+          data.bills.forEach(b => {
+            const net = safeNum(b.netPayable);
+            combinedSales.push({
+              id: safeStr(b.invoiceId),
+              dateTime: safeStr(b.dateTime),
+              dateISO: parseSheetDateToISO(b.dateTime),
+              source: safeStr(b.source) || 'Walk-in POS',
+              customerName: safeStr(b.customerName) || 'Walk-in Customer',
+              customerMobile: safeStr(b.customerMobile),
+              itemsSummary: safeStr(b.itemsSummary),
+              totalQty: safeNum(b.totalQty) || 1,
+              totalMrp: safeNum(b.totalMrp) || net,
+              totalSaving: safeNum(b.totalSaving),
+              netPayable: net,
+              estCost: Math.round(net * 0.58),
+              paymentMode: safeStr(b.paymentMode) || 'Direct UPI',
+              utr: '',
+              cashierOrStatus: safeStr(b.cashier) || 'Store Owner',
+              category: 'POS'
+            });
+          });
+        }
+        if (Array.isArray(data.onlineOrders)) {
+          data.onlineOrders.forEach(o => {
+            const net = safeNum(o.netTotal);
+            combinedSales.push({
+              id: safeStr(o.orderId),
+              dateTime: safeStr(o.dateTime),
+              dateISO: parseSheetDateToISO(o.dateTime),
+              source: safeStr(o.source) || 'Instagram Reel DM',
+              customerName: safeStr(o.customerName) || 'Online Customer',
+              customerMobile: safeStr(o.customerMobile),
+              itemsSummary: `${safeStr(o.displayName)}${o.size ? ' (' + safeStr(o.size) + ')' : ''} x${safeNum(o.qty) || 1}`,
+              totalQty: safeNum(o.qty) || 1,
+              totalMrp: net,
+              totalSaving: 0,
+              netPayable: net,
+              estCost: Math.round(net * 0.58),
+              paymentMode: safeStr(o.paymentType) || 'Direct UPI',
+              utr: safeStr(o.utr),
+              cashierOrStatus: safeStr(o.status) || 'Pending',
+              category: 'Online'
+            });
+          });
+        }
+        if (combinedSales.length) {
+          combinedSales.sort((a, b) => safeStr(b.dateISO).localeCompare(safeStr(a.dateISO)));
+          state.sales = combinedSales;
+        }
+
+        // 3. Normalize Customer Tracker
+        if (Array.isArray(data.customers)) {
+          state.customers = data.customers.map(c => ({
+            mobile: safeStr(c.mobile),
+            name: safeStr(c.name) || 'Customer',
+            firstVisit: safeStr(c.firstVisit),
+            lastVisit: safeStr(c.lastVisit),
+            visits: safeNum(c.visits),
+            totalSpend: safeNum(c.totalSpend),
+            totalSaving: safeNum(c.totalSaving),
+            topCategory: safeStr(c.topCategory) || 'Garments',
+            segment: safeStr(c.segment) || 'Regular'
+          }));
+        }
+
+        state.isLiveSynced = true;
+        if (pill) {
+          pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Live Google Sheet Synced${data.syncedAt ? ' • ' + escapeHtml(data.syncedAt.split(',')[1] || '') : ''}`;
+        }
+        showToast(`Synced ${state.inventory.length.toLocaleString('en-IN')} SKUs & ${state.sales.length} sales from Google Sheets!`, 'success');
+      } catch (err) {
+        console.warn('Live sync fallback:', err);
+        state.isLiveSynced = false;
+        if (pill) {
+          pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Demo Mode (Offline Fallback)`;
+        }
+        showToast('Running in Demo Mode (live Google Sheet unreachable from preview).', 'info');
+      } finally {
+        if (overlay) overlay.classList.add('hidden');
+        if (icon) icon.classList.remove('animate-spin');
+        refreshAllViews();
+      }
+    }
+
+    async function postToAppsScript(payload) {
+      if (!SCRIPT_URL) return null;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow'
+        });
+        return await res.json();
+      } catch (err) {
+        console.warn('Apps Script POST skipped/failed:', err);
+        return null;
+      }
+    }
+
+    function refreshAllViews() {
+      safeRun('updateGlobalBadges', updateGlobalBadges);
+      safeRun('populateCategoryFilters', populateCategoryFilters);
+      safeRun('renderPOS', renderPOS);
+      safeRun('renderCart', renderCart);
+      safeRun('renderInventory', renderInventory);
+      safeRun('renderSalesTab', renderSalesTab);
+      safeRun('renderExpenses', renderExpenses);
+      safeRun('renderCampaigns', renderCampaigns);
+      safeRun('renderGRN', renderGRN);
+      safeRun('renderAnalytics', renderAnalytics);
+    }
+
+    function updateGlobalBadges() {
+      const invBadge = document.getElementById('badge-inv-count');
+      const salesBadge = document.getElementById('badge-sales-count');
+      if (invBadge) invBadge.textContent = state.inventory.length.toLocaleString('en-IN');
+      if (salesBadge) salesBadge.textContent = state.sales.length.toLocaleString('en-IN');
+    }
+
+    function populateCategoryFilters() {
+      const cats = Array.from(new Set(state.inventory.map(i => i.category).filter(Boolean))).sort();
+      const invSelect = document.getElementById('inv-cat-filter');
+      if (invSelect) {
+        const current = state.inv.category;
+        invSelect.innerHTML = `<option value="All">All Categories</option>` +
+          cats.map(c => `<option value="${escapeHtml(c)}" ${c === current ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      }
+      const pillBox = document.getElementById('pos-category-pills');
+      if (pillBox) {
+        const allCats = ['All', ...cats.slice(0, 8)];
+        pillBox.innerHTML = allCats.map(c => {
+          const active = state.pos.category === c;
+          return `<button onclick="selectPosCategory('${escapeHtml(c)}')" class="px-3 py-1 rounded-full text-xs font-bold transition-all ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(c)}</button>`;
+        }).join('');
+      }
+    }
+
+    /**
+     * 6. USER AUTHENTICATION, ROLE ACCESS, SIDEBAR COLLAPSE & TAB NAVIGATION
+     */
+    function renderLoginUserCards() {
+      const box = document.getElementById('login-user-cards');
+      if (!box) return;
+      box.innerHTML = USERS.map(u => {
+        const active = u.id === state.selectedLoginUserId;
+        return `
+          <button type="button" onclick="selectLoginUser('${u.id}')"
+            class="w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${active ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(u.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${u.role === 'Admin' ? 'bg-indigo-100 text-indigo-700' : u.role === 'Manager' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(u.role)}</span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-0.5 truncate">${escapeHtml(u.desc)}</p>
+            </div>
+            <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-indigo-600' : 'border-slate-300'}">
+              ${active ? '<span class="w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
+            </span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectLoginUser(userId) {
+      state.selectedLoginUserId = userId;
+      renderLoginUserCards();
+      const errEl = document.getElementById('login-error');
+      if (errEl) errEl.classList.add('hidden');
+      const pinEl = document.getElementById('login-pin');
+      if (pinEl) {
+        pinEl.value = '';
+        pinEl.focus();
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const pinInput = document.getElementById('login-pin');
+      const errEl = document.getElementById('login-error');
+      const enteredPin = safeStr(pinInput?.value);
+      const user = USERS.find(u => u.id === state.selectedLoginUserId);
+
+      if (!user || user.pin !== enteredPin) {
+        if (errEl) {
+          errEl.textContent = 'Incorrect PIN. Please try again.';
+          errEl.classList.remove('hidden');
+        }
+        if (pinInput) {
+          pinInput.value = '';
+          pinInput.focus();
+        }
+        return;
+      }
+
+      state.currentUser = user;
+      if (errEl) errEl.classList.add('hidden');
+      if (pinInput) pinInput.value = '';
+      document.getElementById('login-screen')?.classList.add('hidden');
+      applyRolePermissions();
+      switchTab(user.allowedTabs[0] || 'billing');
+      showToast(`Signed in as ${user.name} (${user.role})`, 'success');
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      const screen = document.getElementById('login-screen');
+      if (screen) screen.classList.remove('hidden');
+      renderLoginUserCards();
+      const pinEl = document.getElementById('login-pin');
+      if (pinEl) {
+        pinEl.value = '';
+        pinEl.focus();
+      }
+      showToast('Signed out. Select a user to continue.', 'info');
+    }
+
+    function applyRolePermissions() {
+      const user = state.currentUser;
+      if (!user) return;
+      const nameEl = document.getElementById('sidebar-user-name');
+      const roleEl = document.getElementById('sidebar-user-role');
+      if (nameEl) nameEl.textContent = user.name;
+      if (roleEl) roleEl.textContent = user.role;
+
+      const allTabs = ['billing', 'sales', 'expenses', 'campaigns', 'inventory', 'grn', 'analytics'];
+      allTabs.forEach(t => {
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (navBtn) navBtn.classList.toggle('hidden', !user.allowedTabs.includes(t));
+      });
+    }
+
+    function toggleSidebar() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      const sidebar = document.getElementById('sidebar');
+      const main = document.getElementById('main-content');
+      if (sidebar) sidebar.classList.toggle('is-collapsed', state.sidebarCollapsed);
+      if (main) {
+        main.classList.toggle('lg:pl-64', !state.sidebarCollapsed);
+        main.classList.toggle('lg:pl-20', state.sidebarCollapsed);
+      }
+    }
+
+    function toggleMobileSidebar(forceClose) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (!sidebar || !backdrop) return;
+      const shouldClose = forceClose === true ? true : !sidebar.classList.contains('-translate-x-full');
+      sidebar.classList.toggle('-translate-x-full', shouldClose);
+      backdrop.classList.toggle('hidden', shouldClose);
+    }
+
+    function switchTab(tab) {
+      if (state.currentUser && !state.currentUser.allowedTabs.includes(tab)) {
+        showToast(`Access restricted for ${state.currentUser.role} role.`, 'error');
+        return;
+      }
+      state.activeTab = tab;
+      const tabs = ['billing', 'inventory', 'sales', 'expenses', 'campaigns', 'grn', 'analytics'];
+      const meta = {
+        billing: { title: 'POS & Live Billing', subtitle: 'Fast garment lookup by Display Name, Brand, Size, Colour or Reel Code with live tile quantities.' },
+        inventory: { title: 'Complete Inventory (SGHub Inventory Master)', subtitle: 'Full real-time garment stock ledger with quick stock adjustments and CSV export.' },
+        sales: { title: 'Sales Register & Customer History', subtitle: 'Inspect walk-in POS bills, Instagram Reel DM orders, searchable Cx purchase history & CSV exports.' },
+        expenses: { title: 'Day-to-Day Expenses', subtitle: 'Track daily store outflows, courier charges, and petty cash with CSV export.' },
+        campaigns: { title: 'WhatsApp Campaigns', subtitle: 'Segment VIP & Regular customers from Customer Tracker for 1-click WhatsApp broadcasts.' },
+        grn: { title: 'Inward & GRN Stock Entry', subtitle: 'Log supplier inward stock directly into Inventory Master with cost tracking.' },
+        analytics: { title: 'Executive Analytics Dashboard', subtitle: 'Revenue vs Gross Profit, Category Mix, Direct UPI vs Cash split, and Reorder Alerts.' }
+      };
+
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+          btn.className = t === tab
+            ? 'nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+            : 'nav-btn w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800/80 hover:text-white';
+        }
+      });
+
+      const titleEl = document.getElementById('page-title');
+      const subEl = document.getElementById('page-subtitle');
+      if (titleEl && meta[tab]) titleEl.textContent = meta[tab].title;
+      if (subEl && meta[tab]) subEl.textContent = meta[tab].subtitle;
+
+      toggleMobileSidebar(true);
+
+      if (tab === 'billing') safeRun('renderPOS', renderPOS);
+      if (tab === 'inventory') safeRun('renderInventory', renderInventory);
+      if (tab === 'sales') safeRun('renderSalesTab', renderSalesTab);
+      if (tab === 'expenses') safeRun('renderExpenses', renderExpenses);
+      if (tab === 'campaigns') safeRun('renderCampaigns', renderCampaigns);
+      if (tab === 'grn') safeRun('renderGRN', renderGRN);
+      if (tab === 'analytics') safeRun('renderAnalytics', renderAnalytics);
+    }
+
+    /**
+     * 7. TAB 1: BILLING (POS) — TYPE-SAFE SEARCH + TILE QTY BADGES
+     */
+    function selectPosCategory(cat) {
+      state.pos.category = cat;
+      populateCategoryFilters();
+      renderPOS();
+    }
+
+    function clearPosSearch() {
+      state.pos.search = '';
+      const inp = document.getElementById('pos-search-input');
+      if (inp) inp.value = '';
+      renderPOS();
+    }
+
+    function getCartQty(itemId) {
+      const found = state.cart.find(c => c.id === itemId);
+      return found ? found.qty : 0;
+    }
+
+    function renderPOS() {
+      const grid = document.getElementById('pos-product-grid');
+      const clearBtn = document.getElementById('pos-search-clear');
+      const countEl = document.getElementById('pos-result-count');
+      if (!grid) return;
+
+      const rawQ = safeStr(state.pos.search).toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
+      const tokens = rawQ ? rawQ.split(/\s+/).filter(Boolean) : [];
+
+      const filtered = state.inventory.filter(item => {
+        if (!state.pos.showOutOfStock && safeNum(item.qty) <= 0) return false;
+        if (state.pos.category !== 'All' && item.category !== state.pos.category) return false;
+        if (tokens.length) {
+          // Explicit string cast on all fields (fixes numeric Reel Code / Size search bugs)
+          const hay = [
+            item.displayName, item.brand, item.category, item.subCategory,
+            item.size, item.colour, item.reelCode, item.supplier
+          ].map(safeStr).join(' ').toLowerCase();
+          if (!tokens.every(tok => hay.includes(tok))) return false;
+        }
+        return true;
+      });
+
+      const maxTiles = 60;
+      const visible = filtered.slice(0, maxTiles);
+      if (countEl) {
+        countEl.textContent = filtered.length > maxTiles
+          ? `Showing ${maxTiles} of ${filtered.length} matches (refine search to narrow)`
+          : `Showing ${filtered.length} of ${state.inventory.length} items`;
+      }
+
+      if (!visible.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">No garments match your search. Try clearing filters or enabling <strong>Show Out-of-Stock</strong>.</div>`;
+        return;
+      }
+
+      grid.innerHTML = visible.map(item => {
+        const selectedQty = getCartQty(item.id);
+        const oos = safeNum(item.qty) <= 0;
+        const low = !oos && safeNum(item.qty) <= 5;
+        const saving = Math.max(0, safeNum(item.mrp) - safeNum(item.sellingPrice));
+
+        return `
+          <div class="relative bg-white rounded-2xl p-4 flex flex-col justify-between transition-all ${selectedQty > 0 ? 'border-2 border-indigo-600 ring-2 ring-indigo-500/15 shadow-md' : 'border border-slate-200/90 hover:border-indigo-300 shadow-xs'} ${oos ? 'opacity-75 bg-slate-50/70' : ''}">
+            ${selectedQty > 0 ? `<span class="absolute -top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold shadow-sm tabular-nums">${selectedQty} in Cart</span>` : ''}
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold truncate">${escapeHtml(item.category)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${oos ? 'bg-rose-100 text-rose-700' : low ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
+                  ${oos ? 'Out of Stock' : `${item.qty} left`}
+                </span>
+              </div>
+              <h4 class="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2" title="${escapeHtml(item.displayName)}">${escapeHtml(item.displayName)}</h4>
+              <p class="text-[11px] text-slate-500 mt-1 truncate">${escapeHtml(item.brand || 'Styligenie')} • Size ${escapeHtml(item.size || '-')} • ${escapeHtml(item.colour || '-')}</p>
+              ${item.reelCode ? `<p class="text-[10px] font-mono text-indigo-600 mt-0.5">Code: ${escapeHtml(item.reelCode)}</p>` : ''}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-end justify-between gap-2">
+              <div class="tabular-nums">
+                ${saving > 0 ? `<span class="text-[10px] text-slate-400 line-through block">MRP ${formatINR(item.mrp)}</span>` : ''}
+                <span class="text-base font-extrabold text-slate-900">${formatINR(item.sellingPrice)}</span>
+                ${saving > 0 ? `<span class="text-[10px] font-bold text-emerald-600 ml-1">Save ${formatINR(saving)}</span>` : ''}
+              </div>
+
+              ${selectedQty > 0 ? `
+                <div class="inline-flex items-center rounded-xl border border-indigo-200 bg-indigo-50/70 overflow-hidden">
+                  <button onclick="updateCartQty(${item.id}, -1)" class="w-8 h-8 flex items-center justify-center text-indigo-700 hover:bg-indigo-600 hover:text-white font-extrabold text-sm transition-all">−</button>
+                  <span class="w-7 text-center text-xs font-extrabold text-indigo-900 tabular-nums">${selectedQty}</span>
+                  <button onclick="updateCartQty(${item.id}, 1)" class="w-8 h-8 flex items-center justify-center text-indigo-700 hover:bg-indigo-600 hover:text-white font-extrabold text-sm transition-all">+</button>
+                </div>
+              ` : `
+                <button onclick="addToCart(${item.id})" ${oos ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${oos ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-900 hover:bg-indigo-600 text-white shadow-xs'}">
+                  ${oos ? 'Sold Out' : '+ Add'}
+                </button>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addToCart(itemId) {
+      const item = state.inventory.find(i => i.id === itemId);
+      if (!item) return;
+      if (safeNum(item.qty) <= 0) {
+        showToast('Item is out of stock.', 'error');
+        return;
+      }
+      const existing = state.cart.find(c => c.id === itemId);
+      if (existing) {
+        if (existing.qty >= item.qty) {
+          showToast(`Only ${item.qty} pcs available in stock.`, 'error');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.cart.push({ ...item, qty: 1 });
+      }
+      renderPOS();
+      renderCart();
+    }
+
+    function updateCartQty(itemId, delta) {
+      const idx = state.cart.findIndex(c => c.id === itemId);
+      if (idx === -1) return;
+      const invItem = state.inventory.find(i => i.id === itemId);
+      const next = state.cart[idx].qty + delta;
+      if (next <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (invItem && next > safeNum(invItem.qty)) {
+        showToast(`Max available stock is ${invItem.qty}.`, 'error');
+        return;
+      } else {
+        state.cart[idx].qty = next;
+      }
+      renderPOS();
+      renderCart();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      const extraEl = document.getElementById('pos-extra-discount');
+      if (extraEl) extraEl.value = 0;
+      renderPOS();
+      renderCart();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('pos-cart-items');
+      const sumEl = document.getElementById('cart-item-summary');
+      if (!listEl) return;
+
+      const totalQty = state.cart.reduce((s, c) => s + c.qty, 0);
+      const totalMrp = state.cart.reduce((s, c) => s + (safeNum(c.mrp) || safeNum(c.sellingPrice)) * c.qty, 0);
+      const totalSp = state.cart.reduce((s, c) => s + safeNum(c.sellingPrice) * c.qty, 0);
+      const mrpSaving = Math.max(0, totalMrp - totalSp);
+      const extraDisc = Math.max(0, safeNum(document.getElementById('pos-extra-discount')?.value));
+      const totalSaving = mrpSaving + extraDisc;
+      const netPayable = Math.max(0, totalSp - extraDisc);
+      const savingPct = totalMrp > 0 ? Math.round((totalSaving / totalMrp) * 100) : 0;
+
+      if (sumEl) sumEl.textContent = `${totalQty} piece${totalQty === 1 ? '' : 's'} across ${state.cart.length} SKU${state.cart.length === 1 ? '' : 's'}`;
+      document.getElementById('cart-total-mrp').textContent = formatINR(totalMrp);
+      document.getElementById('cart-mrp-saving').textContent = `- ${formatINR(mrpSaving)}`;
+      document.getElementById('cart-total-saving').textContent = `${formatINR(totalSaving)} (${savingPct}% OFF)`;
+      document.getElementById('cart-net-payable').textContent = formatINR(netPayable);
+
+      if (!state.cart.length) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Tap any product tile to add to bill.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.cart.map(c => `
+        <div class="p-3 flex items-center justify-between gap-2 bg-white">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(c.displayName)}</p>
+            <p class="text-[11px] text-slate-500 tabular-nums">${formatINR(c.sellingPrice)} × ${c.qty} = <strong class="text-slate-800">${formatINR(c.sellingPrice * c.qty)}</strong></p>
+          </div>
+          <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 shrink-0">
+            <button onclick="updateCartQty(${c.id}, -1)" class="w-7 h-7 text-xs font-bold text-slate-600 hover:text-rose-600">−</button>
+            <span class="w-6 text-center text-xs font-extrabold tabular-nums">${c.qty}</span>
+            <button onclick="updateCartQty(${c.id}, 1)" class="w-7 h-7 text-xs font-bold text-slate-600 hover:text-indigo-600">+</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function completeSale() {
+      if (!state.cart.length) {
+        showToast('Add at least one garment to generate an invoice.', 'error');
+        return;
+      }
+
+      const mobile = safeStr(document.getElementById('pos-cust-mobile')?.value);
+      const name = safeStr(document.getElementById('pos-cust-name')?.value) || 'Walk-in Customer';
+      const paymentMode = document.getElementById('pos-payment-mode')?.value || 'Direct UPI';
+      const source = document.getElementById('pos-order-source')?.value || 'Walk-in POS';
+      const extraDisc = Math.max(0, safeNum(document.getElementById('pos-extra-discount')?.value));
+
+      const totalQty = state.cart.reduce((s, c) => s + c.qty, 0);
+      const totalMrp = state.cart.reduce((s, c) => s + (safeNum(c.mrp) || safeNum(c.sellingPrice)) * c.qty, 0);
+      const totalSp = state.cart.reduce((s, c) => s + safeNum(c.sellingPrice) * c.qty, 0);
+      const mrpVsSpSaving = Math.max(0, totalMrp - totalSp);
+      const totalSaving = mrpVsSpSaving + extraDisc;
+      const netPayable = Math.max(0, totalSp - extraDisc);
+      const estCost = state.cart.reduce((s, c) => s + safeNum(c.costPrice || c.sellingPrice * 0.6) * c.qty, 0);
+      const itemsSummary = state.cart.map(c => `${c.displayName} (x${c.qty})`).join(', ');
+      const topCategory = state.cart[0]?.category || 'Shirts';
+
+      const invoiceId = 'SGH-' + Math.floor(100000 + Math.random() * 900000);
+      const nowStr = new Date().toLocaleString('en-IN');
+      const activeCashier = state.currentUser?.name || 'Store Owner';
+
+      // 1. Deduct local stock immediately
+      state.cart.forEach(c => {
+        const inv = state.inventory.find(i => i.id === c.id);
+        if (inv) inv.qty = Math.max(0, safeNum(inv.qty) - c.qty);
+      });
+
+      const saleRecord = {
+        id: invoiceId,
+        dateTime: nowStr,
+        dateISO: daysAgoISO(0),
+        source,
+        customerName: name,
+        customerMobile: mobile,
+        itemsSummary,
+        totalQty,
+        totalMrp,
+        totalSaving,
+        netPayable,
+        estCost,
+        paymentMode,
+        utr: '',
+        cashierOrStatus: activeCashier,
+        category: topCategory
+      };
+
+      state.sales.unshift(saleRecord);
+
+      // 2. Sync to Apps Script in background
+      postToAppsScript({
+        action: 'checkout',
+        invoiceId,
+        customerMobile: mobile,
+        customerName: name,
+        itemsSummary,
+        totalQty,
+        totalMrp,
+        mrpVsSpSaving,
+        extraBillDiscount: extraDisc,
+        netPayable,
+        paymentMode,
+        cashier: activeCashier,
+        topCategory,
+        whatsappSent: false,
+        items: state.cart.map(c => ({ rowIndex: c.rowIndex, displayName: c.displayName, qty: c.qty }))
+      });
+
+      clearCart();
+      refreshAllViews();
+      openInvoiceModal(saleRecord);
+      showToast(`Invoice ${invoiceId} generated!`, 'success');
+    }
+
+    /**
+     * 8. TAB 2: COMPLETE INVENTORY MASTER + CSV EXPORT
+     */
+    function adjustStock(itemId, delta) {
+      const item = state.inventory.find(i => i.id === itemId);
+      if (!item) return;
+      item.qty = Math.max(0, safeNum(item.qty) + delta);
+      postToAppsScript({ action: 'adjust_stock', rowIndex: item.rowIndex, displayName: item.displayName, delta });
+      refreshAllViews();
+      showToast(`${item.displayName}: stock updated to ${item.qty}`, 'success');
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inv-table-body');
+      if (!tbody) return;
+
+      const totalSkus = state.inventory.length;
+      let totalUnits = 0, lowCount = 0, oosCount = 0, totalValue = 0;
+      for (let i = 0; i < totalSkus; i++) {
+        const q = safeNum(state.inventory[i].qty);
+        totalUnits += q;
+        totalValue += q * safeNum(state.inventory[i].sellingPrice);
+        if (q <= 0) oosCount++;
+        else if (q <= 5) lowCount++;
+      }
+
+      document.getElementById('inv-kpi-skus').textContent = totalSkus.toLocaleString('en-IN');
+      document.getElementById('inv-kpi-units').textContent = totalUnits.toLocaleString('en-IN');
+      document.getElementById('inv-kpi-low').textContent = lowCount.toLocaleString('en-IN');
+      document.getElementById('inv-kpi-oos').textContent = oosCount.toLocaleString('en-IN');
+      document.getElementById('inv-kpi-value').textContent = formatINR(totalValue);
+
+      const q = safeStr(state.inv.search).toLowerCase();
+      const filtered = state.inventory.filter(item => {
+        if (state.inv.category !== 'All' && item.category !== state.inv.category) return false;
+        if (state.inv.status !== 'All' && getStockStatus(item.qty) !== state.inv.status) return false;
+        if (q) {
+          const hay = [item.displayName, item.brand, item.category, item.subCategory, item.size, item.colour, item.reelCode].map(safeStr).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('inv-table-count').textContent = `Showing ${filtered.length.toLocaleString('en-IN')} of ${totalSkus.toLocaleString('en-IN')} SKUs`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400">No inventory SKUs match your filter.</td></tr>`;
+        return;
+      }
+
+      // Single-pass array join for fast rendering of 1,200+ rows
+      const rowsHtml = new Array(filtered.length);
+      for (let i = 0; i < filtered.length; i++) {
+        const item = filtered[i];
+        const status = getStockStatus(item.qty);
+        const statusCls = status === 'Out of Stock'
+          ? 'bg-rose-100 text-rose-700'
+          : status === 'Low Stock' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+
+        rowsHtml[i] = `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-4 font-bold text-slate-900 max-w-[260px] truncate" title="${escapeHtml(item.displayName)}">${escapeHtml(item.displayName)}</td>
+            <td class="py-2.5 px-4 text-slate-600">${escapeHtml(item.category)}${item.subCategory ? ' / ' + escapeHtml(item.subCategory) : ''}</td>
+            <td class="py-2.5 px-4 text-slate-700 font-medium">${escapeHtml(item.brand || '-')}</td>
+            <td class="py-2.5 px-4 text-slate-600">${escapeHtml(item.size || '-')} • ${escapeHtml(item.colour || '-')}</td>
+            <td class="py-2.5 px-4 text-right text-slate-400">${formatINR(item.mrp)}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">${formatINR(item.sellingPrice)}</td>
+            <td class="py-2.5 px-4 text-center font-extrabold ${item.qty <= 0 ? 'text-rose-600' : item.qty <= 5 ? 'text-amber-600' : 'text-slate-900'}">${item.qty}</td>
+            <td class="py-2.5 px-4 font-mono text-[11px] text-indigo-600">${escapeHtml(item.reelCode || '-')}</td>
+            <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${status}</span></td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+              <button onclick="adjustStock(${item.id}, -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-bold text-[11px]">-1</button>
+              <button onclick="adjustStock(${item.id}, 1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-bold text-[11px] ml-1">+1</button>
+            </td>
+          </tr>`;
+      }
+      tbody.innerHTML = rowsHtml.join('');
+    }
+
+    function downloadInventoryCSV() {
+      const headers = ['Purchase Date', 'Category', 'Sub Category', 'Display Name', 'Brand', 'Size', 'Colour', 'MRP', 'Discount', 'Selling Price', 'Qty', 'Reel Code', 'Status', 'Stock Value'];
+      const rows = state.inventory.map(i => [
+        i.purchaseDate, i.category, i.subCategory, i.displayName, i.brand, i.size, i.colour,
+        i.mrp, i.discount, i.sellingPrice, i.qty, i.reelCode, getStockStatus(i.qty), i.qty * i.sellingPrice
+      ]);
+      triggerCSVDownload('styligenie_inventory.csv', headers, rows);
+    }
+
+    /**
+     * 9. TAB 3: SALES REGISTER, CX SALES HISTORY & INVOICE MODAL
+     */
+    function getDerivedCustomers() {
+      const map = {};
+      state.customers.forEach(c => {
+        if (!c.mobile) return;
+        map[c.mobile] = {
+          mobile: c.mobile,
+          name: c.name || 'Customer',
+          firstVisit: c.firstVisit,
+          lastVisit: c.lastVisit,
+          visits: safeNum(c.visits),
+          lifetimeSpend: safeNum(c.totalSpend),
+          lifetimeSavings: safeNum(c.totalSaving),
+          topCategory: c.topCategory || 'Garments',
+          segment: c.segment || 'Regular',
+          orders: []
+        };
+      });
+
+      state.sales.forEach(s => {
+        const mob = safeStr(s.customerMobile) || ('WALKIN-' + safeStr(s.customerName));
+        if (!map[mob]) {
+          map[mob] = {
+            mobile: safeStr(s.customerMobile) || 'N/A',
+            name: safeStr(s.customerName) || 'Walk-in Customer',
+            firstVisit: s.dateISO,
+            lastVisit: s.dateISO,
+            visits: 0,
+            lifetimeSpend: 0,
+            lifetimeSavings: 0,
+            topCategory: s.category || 'Garments',
+            segment: 'Regular',
+            orders: []
+          };
+        }
+        map[mob].orders.push(s);
+      });
+
+      return Object.values(map).map(c => {
+        const orderSpend = c.orders.reduce((sum, o) => sum + safeNum(o.netPayable), 0);
+        const orderSave = c.orders.reduce((sum, o) => sum + safeNum(o.totalSaving), 0);
+        c.visits = Math.max(c.visits, c.orders.length);
+        c.lifetimeSpend = Math.max(c.lifetimeSpend, orderSpend);
+        c.lifetimeSavings = Math.max(c.lifetimeSavings, orderSave);
+        c.segment = (c.lifetimeSpend >= 3000 || c.visits >= 3) ? 'VIP' : (c.segment || 'Regular');
+        return c;
+      }).sort((a, b) => b.lifetimeSpend - a.lifetimeSpend);
+    }
+
+    function switchSalesSubView(view) {
+      state.salesView.subView = view;
+      const isReg = view === 'register';
+      document.getElementById('sales-view-register').classList.toggle('hidden', !isReg);
+      document.getElementById('sales-view-customers').classList.toggle('hidden', isReg);
+
+      document.getElementById('sales-sub-register').className = isReg
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all'
+        : 'px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+      document.getElementById('sales-sub-customers').className = !isReg
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all'
+        : 'px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+
+      renderSalesTab();
+    }
+
+    function renderSalesTab() {
+      if (state.salesView.subView === 'register') renderSalesRegister();
+      else renderCustomerHistory();
+    }
+
+    function setSalesDatePreset(preset) {
+      state.salesView.preset = preset;
+      const today = daysAgoISO(0);
+      if (preset === 'all') { state.salesView.fromDate = ''; state.salesView.toDate = ''; }
+      else if (preset === 'today') { state.salesView.fromDate = today; state.salesView.toDate = today; }
+      else if (preset === '7d') { state.salesView.fromDate = daysAgoISO(6); state.salesView.toDate = today; }
+      else if (preset === '30d') { state.salesView.fromDate = daysAgoISO(29); state.salesView.toDate = today; }
+      document.getElementById('sr-from-date').value = state.salesView.fromDate;
+      document.getElementById('sr-to-date').value = state.salesView.toDate;
+      renderSalesRegister();
+    }
+
+    function resetSalesFilters() {
+      state.salesView.search = '';
+      state.salesView.source = 'All';
+      state.salesView.payment = 'All';
+      document.getElementById('sr-search').value = '';
+      document.getElementById('sr-source').value = 'All';
+      document.getElementById('sr-payment').value = 'All';
+      setSalesDatePreset('all');
+    }
+
+    function getFilteredSales() {
+      const q = safeStr(state.salesView.search).toLowerCase();
+      return state.sales.filter(s => {
+        if (state.salesView.source !== 'All' && !safeStr(s.source).toLowerCase().includes(state.salesView.source.toLowerCase())) return false;
+        if (state.salesView.payment !== 'All') {
+          const pm = safeStr(s.paymentMode).toLowerCase();
+          const want = state.salesView.payment.toLowerCase();
+          if (!pm.includes(want)) return false;
+        }
+        if (state.salesView.fromDate && safeStr(s.dateISO) < state.salesView.fromDate) return false;
+        if (state.salesView.toDate && safeStr(s.dateISO) > state.salesView.toDate) return false;
+        if (q) {
+          const hay = [s.id, s.customerName, s.customerMobile, s.itemsSummary, s.utr, s.paymentMode, s.source].map(safeStr).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderSalesRegister() {
+      ['all', 'today', '7d', '30d'].forEach(p => {
+        const btn = document.getElementById(`sr-preset-${p}`);
+        if (!btn) return;
+        btn.className = state.salesView.preset === p
+          ? 'sr-preset-btn px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-all'
+          : 'sr-preset-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+      });
+
+      const filtered = getFilteredSales();
+      const revenue = filtered.reduce((sum, s) => sum + safeNum(s.netPayable), 0);
+      const units = filtered.reduce((sum, s) => sum + safeNum(s.totalQty), 0);
+      const savings = filtered.reduce((sum, s) => sum + safeNum(s.totalSaving), 0);
+      const aov = filtered.length ? revenue / filtered.length : 0;
+
+      document.getElementById('sr-kpi-revenue').textContent = formatINR(revenue);
+      document.getElementById('sr-kpi-orders').textContent = filtered.length.toLocaleString('en-IN');
+      document.getElementById('sr-kpi-units').textContent = units.toLocaleString('en-IN');
+      document.getElementById('sr-kpi-aov').textContent = formatINR(aov);
+      document.getElementById('sr-kpi-savings').textContent = formatINR(savings);
+      document.getElementById('sr-table-count').textContent = `Showing ${filtered.length} of ${state.sales.length} records`;
+
+      const tbody = document.getElementById('sr-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400">No sales match your current filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const isReel = safeStr(s.source).toLowerCase().includes('reel') || safeStr(s.source).toLowerCase().includes('online');
+        const srcBadge = isReel ? 'bg-pink-50 text-pink-700 border-pink-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(s.id)}</td>
+            <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(s.dateTime || s.dateISO)}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${srcBadge}">${escapeHtml(s.source)}</span></td>
+            <td class="py-3 px-4">
+              <p class="font-bold text-slate-900">${escapeHtml(s.customerName)}</p>
+              <p class="text-[11px] font-mono text-slate-400">${escapeHtml(s.customerMobile)}</p>
+            </td>
+            <td class="py-3 px-4 max-w-[260px] truncate text-slate-700" title="${escapeHtml(s.itemsSummary)}">${escapeHtml(s.itemsSummary)}</td>
+            <td class="py-3 px-3 text-center font-bold text-slate-800">${safeNum(s.totalQty)}</td>
+            <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatINR(s.netPayable)}</td>
+            <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatINR(s.totalSaving)}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(s.paymentMode)}</span>
+              ${s.utr ? `<span class="block text-[10px] font-mono text-slate-400 mt-0.5">UTR: ${escapeHtml(s.utr)}</span>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openInvoiceById('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-[11px] font-bold transition-all">View</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function downloadSalesCSV() {
+      const filtered = getFilteredSales();
+      const headers = ['Invoice / Order ID', 'Date & Time', 'Source', 'Customer Name', 'Customer Mobile', 'Items Summary', 'Total Qty', 'Total MRP', 'Customer Saving', 'Net Payable', 'Payment Mode', 'UTR / Ref', 'Cashier / Status'];
+      const rows = filtered.map(s => [
+        s.id, s.dateTime || s.dateISO, s.source, s.customerName, s.customerMobile,
+        s.itemsSummary, s.totalQty, s.totalMrp, s.totalSaving, s.netPayable,
+        s.paymentMode, s.utr || '', s.cashierOrStatus || ''
+      ]);
+      triggerCSVDownload('styligenie_sales_report.csv', headers, rows);
+    }
+
+    function selectCustomer(mobile) {
+      state.cx.selectedMobile = mobile;
+      renderCustomerHistory();
+    }
+
+    function renderCustomerHistory() {
+      const allCx = getDerivedCustomers();
+      const q = safeStr(state.cx.search).toLowerCase();
+      const filtered = allCx.filter(c => {
+        if (state.cx.segment !== 'All' && c.segment !== state.cx.segment) return false;
+        if (q && !`${c.name} ${c.mobile} ${c.topCategory}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('cx-list-count').textContent = `${filtered.length} found`;
+      const listEl = document.getElementById('cx-list-container');
+      const detailEl = document.getElementById('cx-detail-panel');
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No matching customers found.</div>`;
+        detailEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-400">Select a customer on the left to inspect their purchase history.</div>`;
+        return;
+      }
+
+      const selected = filtered.find(c => c.mobile === state.cx.selectedMobile) || filtered[0];
+      state.cx.selectedMobile = selected.mobile;
+
+      listEl.innerHTML = filtered.map(c => {
+        const active = c.mobile === selected.mobile;
+        return `
+          <button onclick="selectCustomer('${escapeHtml(c.mobile)}')" class="w-full text-left px-4 py-3.5 transition-all flex items-center justify-between gap-2 ${active ? 'bg-indigo-50/80 border-l-4 border-indigo-600' : 'hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(c.name)}</p>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${c.segment === 'VIP' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(c.segment)}</span>
+              </div>
+              <p class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(c.mobile)} • ${c.visits} visit${c.visits === 1 ? '' : 's'}</p>
+            </div>
+            <div class="text-right shrink-0 tabular-nums">
+              <p class="text-xs font-extrabold text-indigo-700">${formatINR(c.lifetimeSpend)}</p>
+              <p class="text-[10px] text-emerald-600 font-semibold">Saved ${formatINR(c.lifetimeSavings)}</p>
+            </div>
+          </button>`;
+      }).join('');
+
+      const cleanMob = safeStr(selected.mobile).replace(/\D/g, '');
+      const waHref = cleanMob ? `https://wa.me/${cleanMob.length === 10 ? '91' + cleanMob : cleanMob}?text=${encodeURIComponent(`Hi ${selected.name}, thank you for shopping with Styligenie Hub!`)}` : '#';
+
+      detailEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(selected.name)}</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${selected.segment === 'VIP' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${escapeHtml(selected.segment)}</span>
+              </div>
+              <p class="text-xs font-mono text-slate-500 mt-0.5">${escapeHtml(selected.mobile)} • Top Category: ${escapeHtml(selected.topCategory)}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${cleanMob ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">WhatsApp Follow-up</a>` : ''}
+              <button onclick="downloadSingleCustomerCSV('${escapeHtml(selected.mobile)}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all">Export Cx CSV</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Lifetime Spend</p>
+              <p class="text-lg font-extrabold text-indigo-600 mt-0.5">${formatINR(selected.lifetimeSpend)}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Total Visits</p>
+              <p class="text-lg font-extrabold text-slate-900 mt-0.5">${selected.visits}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Total Savings</p>
+              <p class="text-lg font-extrabold text-emerald-600 mt-0.5">${formatINR(selected.lifetimeSavings)}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+              <p class="text-[10px] font-bold uppercase text-slate-500">Last Visit</p>
+              <p class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(selected.lastVisit || '-')}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+            <h4 class="text-sm font-bold text-slate-800">Purchase History (${selected.orders.length} bills)</h4>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[600px] tabular-nums">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="py-2.5 px-4">Invoice ID</th>
+                  <th class="py-2.5 px-4">Date</th>
+                  <th class="py-2.5 px-4">Items</th>
+                  <th class="py-2.5 px-4 text-right">Net Payable</th>
+                  <th class="py-2.5 px-4">Payment</th>
+                  <th class="py-2.5 px-4 text-right">Receipt</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${selected.orders.length ? selected.orders.map(o => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-mono font-bold text-indigo-700">${escapeHtml(o.id)}</td>
+                    <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(o.dateTime || o.dateISO)}</td>
+                    <td class="py-3 px-4 text-slate-700 max-w-[240px] truncate" title="${escapeHtml(o.itemsSummary)}">${escapeHtml(o.itemsSummary)}</td>
+                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatINR(o.netPayable)}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHtml(o.paymentMode)}</td>
+                    <td class="py-3 px-4 text-right"><button onclick="openInvoiceById('${escapeHtml(o.id)}')" class="text-indigo-600 hover:underline font-bold">View</button></td>
+                  </tr>`).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No itemized bills synced for this customer yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function downloadCustomersCSV() {
+      const all = getDerivedCustomers();
+      const headers = ['Mobile', 'Customer Name', 'Segment', 'Visits', 'Lifetime Spend', 'Lifetime Savings', 'Top Category', 'First Visit', 'Last Visit'];
+      const rows = all.map(c => [c.mobile, c.name, c.segment, c.visits, c.lifetimeSpend, c.lifetimeSavings, c.topCategory, c.firstVisit, c.lastVisit]);
+      triggerCSVDownload('styligenie_customers.csv', headers, rows);
+    }
+
+    function downloadSingleCustomerCSV(mobile) {
+      const c = getDerivedCustomers().find(x => x.mobile === mobile);
+      if (!c) return;
+      const headers = ['Invoice ID', 'Date & Time', 'Source', 'Items Summary', 'Qty', 'Net Payable', 'Saving', 'Payment Mode'];
+      const rows = c.orders.map(o => [o.id, o.dateTime || o.dateISO, o.source, o.itemsSummary, o.totalQty, o.netPayable, o.totalSaving, o.paymentMode]);
+      triggerCSVDownload(`styligenie_cx_${mobile}.csv`, headers, rows);
+    }
+
+    function openInvoiceById(id) {
+      const sale = state.sales.find(s => s.id === id);
+      if (sale) openInvoiceModal(sale);
+    }
+
+    function openInvoiceModal(sale) {
+      const text = [
+        `🛍️ *STYLIGENIE HUB — TAX INVOICE*`,
+        `Invoice: ${sale.id}`,
+        `Date: ${sale.dateTime || sale.dateISO}`,
+        `Customer: ${sale.customerName} (${sale.customerMobile || 'Walk-in'})`,
+        `────────────────────`,
+        `Items: ${sale.itemsSummary}`,
+        `Qty: ${sale.totalQty}`,
+        `Total MRP: ${formatINR(sale.totalMrp)}`,
+        `You Saved: ${formatINR(sale.totalSaving)} 🎉`,
+        `*Net Payable: ${formatINR(sale.netPayable)}*`,
+        `Payment: ${sale.paymentMode}`,
+        `────────────────────`,
+        `Thank you for shopping at Styligenie Hub! ✨`
+      ].join('\n');
+
+      state.lastInvoiceText = text;
+      state.lastInvoiceId = sale.id;
+
+      document.getElementById('modal-order-id').textContent = `${sale.id} • ${sale.dateTime || sale.dateISO}`;
+      document.getElementById('modal-source-badge').textContent = sale.source || 'Walk-in POS';
+      document.getElementById('modal-payment-badge').textContent = sale.paymentMode || 'Direct UPI';
+      document.getElementById('modal-wa-preview').textContent = text;
+
+      const cleanMob = safeStr(sale.customerMobile).replace(/\D/g, '');
+      const waUrl = cleanMob.length >= 10
+        ? `https://wa.me/${cleanMob.length === 10 ? '91' + cleanMob : cleanMob}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      document.getElementById('modal-wa-link').href = waUrl;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function copyWhatsAppInvoice() {
+      const ta = document.createElement('textarea');
+      ta.value = state.lastInvoiceText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Invoice copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Could not copy invoice.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function markWhatsappSent() {
+      if (!state.lastInvoiceId) return;
+      postToAppsScript({ action: 'mark_whatsapp_sent', invoiceId: state.lastInvoiceId });
+    }
+
+    /**
+     * 10. TAB 4 (EXPENSES), TAB 5 (CAMPAIGNS) & TAB 6 (INWARD & GRN)
+     */
+    function handleAddExpense(e) {
+      e.preventDefault();
+      const entry = {
+        date: document.getElementById('exp-date').value || daysAgoISO(0),
+        category: document.getElementById('exp-category').value,
+        description: safeStr(document.getElementById('exp-desc').value),
+        mode: document.getElementById('exp-mode').value,
+        amount: safeNum(document.getElementById('exp-amount').value)
+      };
+      state.expenses.unshift(entry);
+      postToAppsScript({ action: 'add_expense', ...entry });
+      e.target.reset();
+      document.getElementById('exp-date').value = daysAgoISO(0);
+      renderExpenses();
+      showToast(`Expense of ${formatINR(entry.amount)} saved!`, 'success');
+    }
+
+    function renderExpenses() {
+      const today = daysAgoISO(0);
+      const monthPrefix = today.slice(0, 7);
+      let todaySum = 0, monthSum = 0, totalSum = 0;
+      state.expenses.forEach(x => {
+        const a = safeNum(x.amount);
+        totalSum += a;
+        if (x.date === today) todaySum += a;
+        if (safeStr(x.date).startsWith(monthPrefix)) monthSum += a;
+      });
+      document.getElementById('exp-kpi-today').textContent = formatINR(todaySum);
+      document.getElementById('exp-kpi-month').textContent = formatINR(monthSum);
+      document.getElementById('exp-kpi-total').textContent = formatINR(totalSum);
+
+      const tbody = document.getElementById('exp-table-body');
+      tbody.innerHTML = state.expenses.length ? state.expenses.map(x => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(x.date)}</td>
+          <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(x.category)}</td>
+          <td class="py-3 px-4 text-slate-600">${escapeHtml(x.description)}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(x.mode)}</span></td>
+          <td class="py-3 px-4 text-right font-extrabold text-rose-600">${formatINR(x.amount)}</td>
+        </tr>`).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400">No expenses logged yet.</td></tr>`;
+    }
+
+    function downloadExpensesCSV() {
+      triggerCSVDownload('styligenie_expenses.csv', ['Date', 'Category', 'Description', 'Mode', 'Amount'],
+        state.expenses.map(x => [x.date, x.category, x.description, x.mode, x.amount]));
+    }
+
+    function applyCampaignPreset(key) {
+      const presets = {
+        new: 'Hi {name}! 👋 Fresh Linen Shirts & Premium Denim just dropped at Styligenie Hub. Reply REEL to grab your size before stock runs out! 🛍️',
+        vip: 'Hi {name}! ✨ As a Styligenie Hub VIP, enjoy an exclusive 10% OFF on your next visit or Instagram Reel DM order this week!',
+        reel: 'Hi {name}! 🎬 Our latest Reel collection is live with 0% UPI checkout & fast dispatch. Message us your size to reserve yours!'
+      };
+      const ta = document.getElementById('camp-template');
+      if (ta && presets[key]) ta.value = presets[key];
+      renderCampaigns();
+    }
+
+    function markCampaignSent(mobile) {
+      state.campaignSent.add(mobile);
+      renderCampaigns();
+    }
+
+    function renderCampaigns() {
+      const seg = document.getElementById('camp-segment')?.value || 'All';
+      const tpl = document.getElementById('camp-template')?.value || '';
+      const previewEl = document.getElementById('camp-preview');
+      if (previewEl) previewEl.textContent = tpl.replace(/\{name\}/gi, 'Satish');
+
+      const audience = getDerivedCustomers().filter(c => {
+        const cleanMob = safeStr(c.mobile).replace(/\D/g, '');
+        if (cleanMob.length < 10) return false;
+        if (seg !== 'All' && c.segment !== seg) return false;
+        return true;
+      });
+
+      document.getElementById('camp-count').textContent = `${audience.length} contacts`;
+      const tbody = document.getElementById('camp-table-body');
+      tbody.innerHTML = audience.length ? audience.map(c => {
+        const cleanMob = safeStr(c.mobile).replace(/\D/g, '');
+        const msg = tpl.replace(/\{name\}/gi, c.name || 'Friend');
+        const waUrl = `https://wa.me/${cleanMob.length === 10 ? '91' + cleanMob : cleanMob}?text=${encodeURIComponent(msg)}`;
+        const sent = state.campaignSent.has(c.mobile);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <p class="font-bold text-slate-900">${escapeHtml(c.name)}</p>
+              <p class="text-[11px] font-mono text-slate-400">${escapeHtml(c.mobile)}</p>
+            </td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.segment === 'VIP' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(c.segment)}</span></td>
+            <td class="py-3 px-4 text-right font-bold text-slate-800">${formatINR(c.lifetimeSpend)}</td>
+            <td class="py-3 px-4 text-right">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" onclick="markCampaignSent('${escapeHtml(c.mobile)}')"
+                class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${sent ? 'bg-slate-100 text-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                ${sent ? '✓ Sent' : 'Send on WhatsApp'}
+              </a>
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="4" class="py-8 text-center text-slate-400">No customers with valid mobile numbers in this segment.</td></tr>`;
+    }
+
+    function handleAddGRN(e) {
+      e.preventDefault();
+      const displayName = safeStr(document.getElementById('grn-name').value);
+      const qty = safeNum(document.getElementById('grn-qty').value);
+      const costPrice = safeNum(document.getElementById('grn-cost').value);
+      const mrp = safeNum(document.getElementById('grn-mrp').value);
+      const sellingPrice = safeNum(document.getElementById('grn-sp').value);
+      const supplier = safeStr(document.getElementById('grn-supplier').value) || 'Direct Supplier';
+      const category = safeStr(document.getElementById('grn-category').value) || 'Shirts';
+      const brand = safeStr(document.getElementById('grn-brand').value);
+      const size = safeStr(document.getElementById('grn-size').value);
+      const colour = safeStr(document.getElementById('grn-colour').value);
+      const reelCode = safeStr(document.getElementById('grn-reel').value);
+
+      const existing = state.inventory.find(i => i.displayName.toLowerCase() === displayName.toLowerCase());
+      if (existing) {
+        existing.qty += qty;
+        existing.costPrice = costPrice;
+      } else {
+        state.inventory.unshift({
+          id: Date.now(),
+          rowIndex: state.inventory.length + 2,
+          purchaseDate: daysAgoISO(0),
+          category, subCategory: '', displayName, brand, size, colour, supplier,
+          mrp, discount: mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) + '%' : '0%',
+          sellingPrice, costPrice, qty, reelCode
+        });
+      }
+
+      const grnRec = { date: daysAgoISO(0), displayName, supplier, qty, costPrice, sellingPrice };
+      state.grnHistory.unshift(grnRec);
+      postToAppsScript({ action: 'add_grn', ...grnRec, category, brand, size, colour, mrp, reelCode });
+
+      e.target.reset();
+      refreshAllViews();
+      showToast(`Inwarded +${qty} pcs of ${displayName}`, 'success');
+    }
+
+    function renderGRN() {
+      const tbody = document.getElementById('grn-table-body');
+      tbody.innerHTML = state.grnHistory.length ? state.grnHistory.map(g => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(g.date)}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(g.displayName)}</td>
+          <td class="py-3 px-4 text-slate-600">${escapeHtml(g.supplier)}</td>
+          <td class="py-3 px-4 text-center font-extrabold text-emerald-600">+${g.qty}</td>
+          <td class="py-3 px-4 text-right text-slate-600">${formatINR(g.costPrice)}</td>
+          <td class="py-3 px-4 text-right font-bold text-slate-900">${formatINR(g.sellingPrice)}</td>
+        </tr>`).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400">No GRN entries logged in this session.</td></tr>`;
+    }
+
+    function downloadGRNCSV() {
+      triggerCSVDownload('styligenie_grn.csv', ['Date', 'Display Name', 'Supplier', 'Qty', 'Cost Price', 'Selling Price'],
+        state.grnHistory.map(g => [g.date, g.displayName, g.supplier, g.qty, g.costPrice, g.sellingPrice]));
+    }
+
+    /**
+     * 11. TAB 7: IMPROVED ANALYTICS DASHBOARD
+     */
+    function setAnalyticsTimeframe(tf) {
+      state.analytics.timeframe = tf;
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      const tf = state.analytics.timeframe;
+      ['today', '7d', '30d', 'all'].forEach(k => {
+        const btn = document.getElementById(`tf-${k}`);
+        if (!btn) return;
+        btn.className = k === tf
+          ? 'tf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all'
+          : 'tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+      });
+
+      const cutoff = tf === 'today' ? daysAgoISO(0) : tf === '7d' ? daysAgoISO(6) : tf === '30d' ? daysAgoISO(29) : '';
+      const filtered = state.sales.filter(s => !cutoff || safeStr(s.dateISO) >= cutoff);
+
+      const revenue = filtered.reduce((sum, s) => sum + safeNum(s.netPayable), 0);
+      const cost = filtered.reduce((sum, s) => sum + safeNum(s.estCost || Math.round(safeNum(s.netPayable) * 0.58)), 0);
+      const profit = Math.max(0, revenue - cost);
+      const margin = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0';
+      const aov = filtered.length ? revenue / filtered.length : 0;
+      const lowStockItems = state.inventory.filter(i => safeNum(i.qty) <= 5).sort((a, b) => safeNum(a.qty) - safeNum(b.qty));
+
+      document.getElementById('kpi-revenue').textContent = formatINR(revenue);
+      document.getElementById('kpi-profit').textContent = formatINR(profit);
+      document.getElementById('kpi-margin').textContent = `${margin}% Gross Margin`;
+      document.getElementById('kpi-orders').textContent = filtered.length.toLocaleString('en-IN');
+      document.getElementById('kpi-aov').textContent = formatINR(aov);
+      document.getElementById('kpi-low-stock').textContent = lowStockItems.length.toLocaleString('en-IN');
+      document.getElementById('reorder-alert-badge').textContent = `${lowStockItems.length} Alerts`;
+
+      // Top-Selling SKUs
+      const skuMap = {};
+      filtered.forEach(s => {
+        const key = safeStr(s.itemsSummary).split(',')[0].replace(/\(x\d+\)/i, '').trim() || s.id;
+        if (!skuMap[key]) skuMap[key] = { name: key, units: 0, rev: 0 };
+        skuMap[key].units += safeNum(s.totalQty);
+        skuMap[key].rev += safeNum(s.netPayable);
+      });
+      const topSkus = Object.values(skuMap).sort((a, b) => b.rev - a.rev).slice(0, 6);
+      document.getElementById('analytics-top-skus').innerHTML = topSkus.length ? topSkus.map(sk => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-semibold text-slate-800 truncate max-w-[240px]">${escapeHtml(sk.name)}</td>
+          <td class="py-2.5 px-4 text-center font-bold text-slate-700">${sk.units}</td>
+          <td class="py-2.5 px-4 text-right font-extrabold text-indigo-700">${formatINR(sk.rev)}</td>
+        </tr>`).join('') : `<tr><td colspan="3" class="py-6 text-center text-slate-400">No sales in this timeframe.</td></tr>`;
+
+      // Low Stock & Reorder Alerts
+      document.getElementById('analytics-low-stock').innerHTML = lowStockItems.length ? lowStockItems.slice(0, 8).map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-semibold text-slate-800 truncate max-w-[200px]">${escapeHtml(item.displayName)}</td>
+          <td class="py-2.5 px-4 text-center font-extrabold ${item.qty <= 0 ? 'text-rose-600' : 'text-amber-600'}">${item.qty}</td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.qty <= 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${getStockStatus(item.qty)}</span></td>
+          <td class="py-2.5 px-4 text-right"><button onclick="adjustStock(${item.id}, 10)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-[11px] font-bold transition-all">Restock +10</button></td>
+        </tr>`).join('') : `<tr><td colspan="4" class="py-6 text-center text-emerald-600 font-semibold">All SKUs are well stocked!</td></tr>`;
+
+      if (typeof Chart === 'undefined') return;
+
+      // Chart 1: Revenue vs Profit
+      const byDate = {};
+      filtered.forEach(s => {
+        const d = safeStr(s.dateISO) || daysAgoISO(0);
+        if (!byDate[d]) byDate[d] = { rev: 0, prof: 0 };
+        const r = safeNum(s.netPayable);
+        const c = safeNum(s.estCost || Math.round(r * 0.58));
+        byDate[d].rev += r;
+        byDate[d].prof += Math.max(0, r - c);
+      });
+      const dates = Object.keys(byDate).sort();
+      if (charts.revenueProfit) charts.revenueProfit.destroy();
+      charts.revenueProfit = new Chart(document.getElementById('chart-revenue-profit'), {
+        type: 'bar',
+        data: {
+          labels: dates.length ? dates : [daysAgoISO(0)],
+          datasets: [
+            { label: 'Revenue (₹)', data: dates.length ? dates.map(d => byDate[d].rev) : [0], backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 6 },
+            { label: 'Est. Profit (₹)', data: dates.length ? dates.map(d => byDate[d].prof) : [0], type: 'line', borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.35, borderWidth: 2.5 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Chart 2: Sales by Category
+      const catMap = {};
+      filtered.forEach(s => {
+        const cat = safeStr(s.category) || 'Garments';
+        catMap[cat] = (catMap[cat] || 0) + safeNum(s.netPayable);
+      });
+      const catLabels = Object.keys(catMap);
+      if (charts.category) charts.category.destroy();
+      charts.category = new Chart(document.getElementById('chart-category'), {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['No Data'],
+          datasets: [{ data: catLabels.length ? Object.values(catMap) : [1], backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Chart 3: Channel & Payment Split
+      let posRev = 0, reelRev = 0, upiRev = 0, cashRev = 0;
+      filtered.forEach(s => {
+        const amt = safeNum(s.netPayable);
+        if (safeStr(s.source).toLowerCase().includes('reel') || safeStr(s.source).toLowerCase().includes('online')) reelRev += amt;
+        else posRev += amt;
+        if (safeStr(s.paymentMode).toLowerCase().includes('upi')) upiRev += amt;
+        else cashRev += amt;
+      });
+      document.getElementById('channel-summary-pills').innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Walk-in POS: ${formatINR(posRev)}</span>
+        <span class="px-2.5 py-1 rounded-full bg-pink-50 text-pink-700">Reel DM: ${formatINR(reelRev)}</span>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">UPI: ${formatINR(upiRev)}</span>`;
+
+      if (charts.channelPayment) charts.channelPayment.destroy();
+      charts.channelPayment = new Chart(document.getElementById('chart-channel-payment'), {
+        type: 'bar',
+        data: {
+          labels: ['Walk-in POS', 'Reel DM / Online', 'Direct UPI (0%)', 'Cash / Card / COD'],
+          datasets: [{ label: 'Revenue (₹)', data: [posRev, reelRev, upiRev, cashRev], backgroundColor: ['#4f46e5', '#ec4899', '#10b981', '#64748b'], borderRadius: 8 }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    /**
+     * 12. EVENT LISTENERS & INITIALIZATION
+     */
+    function bindEvents() {
+      document.getElementById('pos-search-input')?.addEventListener('input', e => {
+        state.pos.search = e.target.value;
+        renderPOS();
+      });
+      document.getElementById('pos-show-oos')?.addEventListener('change', e => {
+        state.pos.showOutOfStock = e.target.checked;
+        renderPOS();
+      });
+      document.getElementById('pos-extra-discount')?.addEventListener('input', renderCart);
+
+      // Auto-fill Customer Name when 10-digit mobile matches Customer Tracker
+      document.getElementById('pos-cust-mobile')?.addEventListener('input', e => {
+        const mob = safeStr(e.target.value);
+        if (mob.length >= 10) {
+          const match = getDerivedCustomers().find(c => c.mobile === mob);
+          if (match && match.name) {
+            const nameEl = document.getElementById('pos-cust-name');
+            if (nameEl && !safeStr(nameEl.value)) nameEl.value = match.name;
+          }
+        }
+      });
+
+      document.getElementById('inv-search-input')?.addEventListener('input', e => {
+        state.inv.search = e.target.value;
+        renderInventory();
+      });
+      document.getElementById('inv-cat-filter')?.addEventListener('change', e => {
+        state.inv.category = e.target.value;
+        renderInventory();
+      });
+      document.getElementById('inv-status-filter')?.addEventListener('change', e => {
+        state.inv.status = e.target.value;
+        renderInventory();
+      });
+
+      document.getElementById('sr-search')?.addEventListener('input', e => {
+        state.salesView.search = e.target.value;
+        renderSalesRegister();
+      });
+      document.getElementById('sr-source')?.addEventListener('change', e => {
+        state.salesView.source = e.target.value;
+        renderSalesRegister();
+      });
+      document.getElementById('sr-payment')?.addEventListener('change', e => {
+        state.salesView.payment = e.target.value;
+        renderSalesRegister();
+      });
+      document.getElementById('sr-from-date')?.addEventListener('change', e => {
+        state.salesView.fromDate = e.target.value;
+        state.salesView.preset = 'custom';
+        renderSalesRegister();
+      });
+      document.getElementById('sr-to-date')?.addEventListener('change', e => {
+        state.salesView.toDate = e.target.value;
+        state.salesView.preset = 'custom';
+        renderSalesRegister();
+      });
+
+      document.getElementById('cx-search-input')?.addEventListener('input', e => {
+        state.cx.search = e.target.value;
+        renderCustomerHistory();
+      });
+      document.getElementById('cx-segment-filter')?.addEventListener('change', e => {
+        state.cx.segment = e.target.value;
+        renderCustomerHistory();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const expDate = document.getElementById('exp-date');
+      if (expDate) expDate.value = daysAgoISO(0);
+      renderLoginUserCards();
+      bindEvents();
+      refreshAllViews();
+      syncWithGoogleSheets();
+    });
+  </script>
+</body>
+</html>
